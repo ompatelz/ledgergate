@@ -1,0 +1,80 @@
+{
+  "data": "synthetic only; does not predict real-world performance",
+  "train_seeds": [
+    101,
+    102,
+    103
+  ],
+  "validation_seed": 201,
+  "holdout_seeds": [
+    901,
+    902,
+    903,
+    904,
+    905
+  ],
+  "holdout_outgoing_payments": 11514,
+  "holdout_anomalies": 265,
+  "best_on_validation": "random_forest",
+  "deployed": "rules_or_random_forest",
+  "validation_f1": {
+    "isolation_forest": 0.527,
+    "random_forest": 0.931,
+    "rules": 0.584,
+    "rules_or_random_forest": 0.584
+  },
+  "detectors": {
+    "rules": {
+      "precision": 0.379,
+      "recall": 0.922,
+      "f1": 0.536,
+      "f1_min": 0.5,
+      "f1_max": 0.56,
+      "recall_by_kind": {
+        "duplicate": 0.926,
+        "bank_change": 1.0,
+        "unusual_amount": 0.758,
+        "unusual_time": 1.0
+      }
+    },
+    "isolation_forest": {
+      "precision": 0.301,
+      "recall": 0.292,
+      "f1": 0.293,
+      "f1_min": 0.207,
+      "f1_max": 0.413,
+      "recall_by_kind": {
+        "duplicate": 0.441,
+        "bank_change": 0.194,
+        "unusual_amount": 0.045,
+        "unusual_time": 0.484
+      }
+    },
+    "random_forest": {
+      "precision": 0.674,
+      "recall": 0.121,
+      "f1": 0.204,
+      "f1_min": 0.136,
+      "f1_max": 0.269,
+      "recall_by_kind": {
+        "duplicate": 0.176,
+        "bank_change": 0.239,
+        "unusual_amount": 0.061,
+        "unusual_time": 0.0
+      }
+    },
+    "rules_or_random_forest": {
+      "precision": 0.379,
+      "recall": 0.922,
+      "f1": 0.536,
+      "f1_min": 0.5,
+      "f1_max": 0.56,
+      "recall_by_kind": {
+        "duplicate": 0.926,
+        "bank_change": 1.0,
+        "unusual_amount": 0.758,
+        "unusual_time": 1.0
+      }
+    }
+  }
+}
