@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from mcp import Client, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from ledgergate import store
+from ledgergate import service, store
 from ledgergate import web as webapp
 from ledgergate.mcp_server import build
 from ledgergate.web import app
@@ -177,3 +177,13 @@ def test_static_demo_is_recorded_from_the_real_gate(tmp_path, monkeypatch, ledge
     assert not re.search(
         r'(?:href|src)="/|url\(/', page + (tmp_path / "site/style.css").read_text()
     )
+
+
+def test_recorded_ai_session_shows_each_role_only_its_own_tools_and_data():
+    text = (Path(__file__).parents[1] / "docs/ai-session.md").read_text("utf-8")
+    sections = dict(s.split("\n", 1) for s in text.split("\n## Signed in as ")[1:])
+    for role, section in sections.items():
+        called = set(re.findall(r"^\| \d+ \| `(\w+)` \|", section, re.M))
+        assert called and called <= set(service.ROLE_TOOLS[role])
+    assert set(sections) == {"auditor", "clerk"}
+    assert "ACCT-" not in sections["clerk"]

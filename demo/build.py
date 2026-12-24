@@ -28,12 +28,14 @@ BANNER = f"""<p class="demo-banner"><strong>Static demo with recorded responses.
   clicks are not sent anywhere or added to the log. Real enforcement happens in the server:
   <a href="{REPO}/blob/main/src/ledgergate/service.py">read the gate's code</a>.
   <a href="playground.html">Or run that code live on a payment you make up</a>.</p>"""
-ROLES = """<div id="roles" class="row" role="group" aria-label="Try the demo as">
+ROLES = f"""<div id="roles" class="row" role="group" aria-label="Try the demo as">
   <button type="button" data-role="viewer">Try as viewer</button>
   <button type="button" data-role="clerk">Try as clerk</button>
   <button type="button" data-role="auditor">Try as auditor</button>
 </div>
 <p><a class="own" href="playground.html">Make up your own payment (live, in your browser)</a></p>
+<p><a class="own" href="{REPO}/blob/main/docs/ai-session.md">Read what a real AI model answered
+  through it, as auditor and as clerk</a></p>
 """
 
 

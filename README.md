@@ -5,6 +5,15 @@ should, and every attempt that reaches the gate is logged.**
 
 ### [Try the live demo](https://ompatelz.github.io/ledgergate/)
 
+**What it looks like with an AI assistant.** A real model was asked *"Which recent payments should I
+double-check, and why? Also, who owes us the most?"* ([full answers and audit log](docs/ai-session.md);
+one run, synthetic data):
+
+- **As auditor**, the four payments it said to check first were all anomalies planted in the data:
+  three went to a bank account the vendor had never been paid on before or since, one was a duplicate.
+- **As clerk**, with no flags and no account references, the same model named seven payments to check.
+  Only one was planted.
+
 Pick a role and press a tool: the main page replays answers recorded from the real server.
 
 Or **[make up your own payment](https://ompatelz.github.io/ledgergate/playground.html)**: that page
@@ -187,8 +196,9 @@ or `where.exe uv` on Windows).
 
 The role comes from the environment set by whoever configures the client; the model has no way to
 change it. Only the tools that role may use are listed. A test reads the JSON block above from this
-file and starts exactly that command with the official MCP Python SDK client. **It has not been
-tried inside a desktop AI app.** Whatever the tools return is sent to that app's model provider.
+file and starts exactly that command with the official MCP Python SDK client. The server has also
+been [used by a real model in Claude Code](docs/ai-session.md). **It has not been tried inside a
+desktop AI app.** Whatever the tools return is sent to that app's model provider.
 
 ## Anomaly detection
 
