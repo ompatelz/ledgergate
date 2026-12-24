@@ -46,6 +46,8 @@ def features(payments: list[dict]) -> tuple[list[int], np.ndarray]:
         if p["direction"] != "out":
             continue
         when, cents = datetime.fromisoformat(p["paid_at"]), p["amount_cents"]
+        if len(p["paid_at"]) == 10:  # date only: no time of day to judge, so assume office hours
+            when = when.replace(hour=12)
         account, ref = p["account_ref"], _norm_ref(p["invoice_ref"])
         prior = history.setdefault(p["counterparty_id"], [])
         logs = [math.log(max(c, 1)) for _, c, _, _ in prior] or [math.log(max(cents, 1))]

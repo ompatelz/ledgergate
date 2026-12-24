@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 380" width="860" height="380" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="14" role="img" aria-labelledby="t d">
+<title id="t">LedgerGate architecture</title>
+<desc id="d">AI client, browser and CLI all go through one gate, service.call, which reads the ledger read-only and records every attempt in the audit log.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9fb0c6"/></marker></defs>
+<rect width="860" height="380" rx="10" fill="#0b1829"/>
+<rect x="20" y="30" width="130" height="56" rx="6" fill="#13253d" stroke="#2c4466" stroke-width="2"/>
+<text x="85.0" y="54.0" text-anchor="middle" fill="#e8edf3" font-weight="700">AI client</text><text x="85.0" y="73.0" text-anchor="middle" fill="#9fb0c6" font-size="12">desktop or agent</text>
+<rect x="20" y="130" width="130" height="56" rx="6" fill="#13253d" stroke="#2c4466" stroke-width="2"/>
+<text x="85.0" y="154.0" text-anchor="middle" fill="#e8edf3" font-weight="700">Browser</text><text x="85.0" y="173.0" text-anchor="middle" fill="#9fb0c6" font-size="12">plain HTML + JS</text>
+<rect x="20" y="230" width="130" height="56" rx="6" fill="#13253d" stroke="#2c4466" stroke-width="2"/>
+<text x="85.0" y="254.0" text-anchor="middle" fill="#e8edf3" font-weight="700">CLI</text><text x="85.0" y="273.0" text-anchor="middle" fill="#9fb0c6" font-size="12">ledgergate call</text>
+<rect x="250" y="30" width="170" height="56" rx="6" fill="#13253d" stroke="#2c4466" stroke-width="2"/>
+<text x="335.0" y="54.0" text-anchor="middle" fill="#e8edf3" font-weight="700">MCP server</text><text x="335.0" y="73.0" text-anchor="middle" fill="#9fb0c6" font-size="12">role from environment</text>
+<rect x="250" y="130" width="170" height="56" rx="6" fill="#13253d" stroke="#2c4466" stroke-width="2"/>
+<text x="335.0" y="154.0" text-anchor="middle" fill="#e8edf3" font-weight="700">FastAPI</text><text x="335.0" y="173.0" text-anchor="middle" fill="#9fb0c6" font-size="12">role from token, rate limit</text>
+<rect x="490" y="130" width="150" height="56" rx="6" fill="#13253d" stroke="#e2ab45" stroke-width="2"/>
+<text x="565.0" y="154.0" text-anchor="middle" fill="#e8edf3" font-weight="700">Gate: service.call</text><text x="565.0" y="173.0" text-anchor="middle" fill="#9fb0c6" font-size="12">role check, validation</text>
+<rect x="700" y="70" width="140" height="56" rx="6" fill="#13253d" stroke="#2c4466" stroke-width="2"/>
+<text x="770.0" y="94.0" text-anchor="middle" fill="#e8edf3" font-weight="700">ledger.db</text><text x="770.0" y="113.0" text-anchor="middle" fill="#9fb0c6" font-size="12">opened read-only</text>
+<rect x="700" y="200" width="140" height="56" rx="6" fill="#13253d" stroke="#2c4466" stroke-width="2"/>
+<text x="770.0" y="224.0" text-anchor="middle" fill="#e8edf3" font-weight="700">audit.db</text><text x="770.0" y="243.0" text-anchor="middle" fill="#9fb0c6" font-size="12">append-only, hashed</text>
+<rect x="490" y="300" width="150" height="56" rx="6" fill="#13253d" stroke="#2c4466" stroke-width="2"/>
+<text x="565.0" y="324.0" text-anchor="middle" fill="#e8edf3" font-weight="700">setup / load</text><text x="565.0" y="343.0" text-anchor="middle" fill="#9fb0c6" font-size="12">generate or CSV, score</text>
+<path d="M150 58H248" fill="none" stroke="#9fb0c6" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="199" y="50" text-anchor="middle" fill="#9fb0c6" font-size="12">stdio</text>
+<path d="M150 158H248" fill="none" stroke="#9fb0c6" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="199" y="150" text-anchor="middle" fill="#9fb0c6" font-size="12">bearer token</text>
+<path d="M420 58C470 58 470 140 488 142" fill="none" stroke="#9fb0c6" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M420 158H488" fill="none" stroke="#9fb0c6" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M150 258H450C480 258 470 180 488 174" fill="none" stroke="#9fb0c6" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M640 146C670 146 670 98 698 98" fill="none" stroke="#9fb0c6" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="662" y="110" text-anchor="middle" fill="#9fb0c6" font-size="12">read</text>
+<path d="M640 170C670 170 670 228 698 228" fill="none" stroke="#9fb0c6" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="645" y="218" text-anchor="middle" fill="#9fb0c6" font-size="12">every attempt</text>
+<path d="M640 328H665C690 328 660 115 698 112" fill="none" stroke="#9fb0c6" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="700" y="320" text-anchor="middle" fill="#9fb0c6" font-size="12">writes</text>
+</svg>

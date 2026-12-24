@@ -17,7 +17,7 @@ CREATE TABLE invoice(id INTEGER PRIMARY KEY, counterparty_id INTEGER NOT NULL, n
 CREATE TABLE payment(id INTEGER PRIMARY KEY, counterparty_id INTEGER NOT NULL,
   direction TEXT NOT NULL, paid_at TEXT NOT NULL, amount_cents INTEGER NOT NULL,
   invoice_ref TEXT NOT NULL, account_ref TEXT NOT NULL, memo TEXT NOT NULL);
-CREATE TABLE flag(payment_id INTEGER PRIMARY KEY, score REAL NOT NULL, reasons TEXT NOT NULL);
+CREATE TABLE flag(payment_id INTEGER PRIMARY KEY, score REAL, reasons TEXT NOT NULL);
 """
 
 AUDIT_SCHEMA = """
@@ -37,11 +37,16 @@ def data_dir() -> Path:
     return Path(os.environ.get("LEDGERGATE_DATA", "data"))
 
 
-def write_ledger(path: Path, ledger: Ledger, flags: list[tuple[int, float, str]]) -> None:
+def write_ledger(
+    path: Path, ledger: Ledger, flags: list[tuple[int, float | None, str]], loaded: bool = False
+) -> None:
+    """Build beside the target and swap in, so a failed write keeps the old ledger."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.unlink(missing_ok=True)
-    with closing(sqlite3.connect(path)) as db, db:
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.unlink(missing_ok=True)
+    with closing(sqlite3.connect(tmp)) as db, db:
         db.executescript(LEDGER_SCHEMA)
+        db.execute(f"PRAGMA user_version = {int(loaded)}")
         db.executemany("INSERT INTO counterparty VALUES(:id,:name,:kind)", ledger.counterparties)
         db.executemany(
             "INSERT INTO invoice VALUES(:id,:counterparty_id,:number,:issued,:due,:amount_cents,"
@@ -54,6 +59,13 @@ def write_ledger(path: Path, ledger: Ledger, flags: list[tuple[int, float, str]]
             ledger.payments,
         )
         db.executemany("INSERT INTO flag VALUES(?,?,?)", flags)
+    os.replace(tmp, path)
+
+
+def data_source() -> str:
+    """'synthetic' for the generated demo ledger, 'loaded' for the operator's CSV files."""
+    with closing(open_ledger()) as db:
+        return "loaded" if db.execute("PRAGMA user_version").fetchone()[0] else "synthetic"
 
 
 def open_ledger() -> sqlite3.Connection:
@@ -75,7 +87,7 @@ def _open_audit() -> sqlite3.Connection:
 
 
 def _digest(prev: str, values: list[str]) -> str:
-    return hashlib.sha256(json.dumps([prev, *values]).encode()).hexdigest()
+    return hashlib.sha256(json.dumps([prev, *values], default=repr).encode()).hexdigest()
 
 
 def append_audit(
@@ -112,9 +124,13 @@ def read_audit(limit: int) -> list[dict]:
         return [dict(r) for r in rows]
 
 
-def check_audit() -> tuple[int, int | None]:
-    """(entries, id of the first broken one). Misses a cut-off tail or a fully rebuilt chain."""
-    prev, count, broken = "", 0, None
+def check_audit() -> tuple[int, int | None, str]:
+    """(entries, id of the first broken one, "id:hash" of the newest).
+
+    On its own this misses a cut-off tail or a fully rebuilt chain: keep the newest "id:hash"
+    somewhere else and check it later with :func:`has_checkpoint`.
+    """
+    prev, count, broken, head = "", 0, None, ""
     with closing(_open_audit()) as db:
         for row in db.execute("SELECT * FROM audit ORDER BY id"):
             count += 1
@@ -123,7 +139,16 @@ def check_audit() -> tuple[int, int | None]:
             ):
                 broken = row["id"]
             prev = row["hash"]
-    return count, broken
+            head = f"{row['id']}:{prev}"
+    return count, broken, head
+
+
+def has_checkpoint(checkpoint: str) -> bool:
+    """True if the entry saved earlier as "id:hash" is still there with that hash."""
+    number, _, digest = checkpoint.partition(":")
+    with closing(_open_audit()) as db:
+        row = db.execute("SELECT hash FROM audit WHERE id = ?", (number,)).fetchone()
+    return row is not None and row["hash"] == digest
 
 
 def verify_audit() -> bool:

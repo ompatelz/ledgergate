@@ -46,7 +46,11 @@ def main() -> None:
     call.add_argument("tool")
     call.add_argument("--role", required=True, choices=service.ROLE_TOOLS)
     call.add_argument("--args", default="{}", help='JSON object, e.g. {"limit": 5}')
-    sub.add_parser("verify-audit", help="check the audit log hash chain")
+    load = sub.add_parser("load", help="replace the demo ledger with your own CSV files")
+    load.add_argument("--payments", type=Path, required=True)
+    load.add_argument("--invoices", type=Path, help="receivables, used by who_owes_us")
+    verify = sub.add_parser("verify-audit", help="check the audit log hash chain")
+    verify.add_argument("--expect", metavar="ID:HASH", help="a head saved from an earlier check")
     args = parser.parse_args()
 
     if args.command == "setup":
@@ -57,7 +61,7 @@ def main() -> None:
         import uvicorn
 
         store.open_ledger().close()
-        uvicorn.run("ledgergate.web:app", host=args.host, port=args.port)
+        uvicorn.run("ledgergate.web:app", host=args.host, port=args.port, server_header=False)
     elif args.command == "call":
         try:
             params = json.loads(args.args)
@@ -66,7 +70,21 @@ def main() -> None:
             print(json.dumps(service.call(args.role, args.tool, params, "cli"), indent=2))
         except (service.Denied, ValueError, RuntimeError) as error:
             sys.exit(str(error))
+    elif args.command == "load":
+        from .load import CsvError, load_csv
+
+        try:
+            print(load_csv(args.payments, args.invoices))
+        except (CsvError, OSError) as error:
+            sys.exit(str(error))
     elif args.command == "verify-audit":
-        ok = store.verify_audit()
-        print("audit chain intact" if ok else "AUDIT CHAIN BROKEN")
-        sys.exit(0 if ok else 1)
+        _, broken, head = store.check_audit()
+        if broken is not None:
+            sys.exit(f"AUDIT CHAIN BROKEN at entry {broken}")
+        if args.expect and not store.has_checkpoint(args.expect):
+            sys.exit("AUDIT CHECKPOINT MISSING: entries were cut off or the chain was rebuilt")
+        print("audit chain intact" + (f"\nhead (store this elsewhere): {head}" if head else ""))
+
+
+if __name__ == "__main__":
+    main()

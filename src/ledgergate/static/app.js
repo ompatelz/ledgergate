@@ -118,7 +118,7 @@ function caseFile(r) {
     ["Paid", r.paid_at.replace("T", " ").slice(0, 16)],
     ["Invoice", r.invoice_ref],
     ["Account", r.account_ref],
-    ["Model score", r.score.toFixed(2)],
+    ["Model score", r.score === null ? "rules only" : r.score.toFixed(2)],
   ]) {
     const pair = el("div");
     pair.append(el("dt", "", term), el("dd", "", value));
@@ -255,7 +255,13 @@ $("try").addEventListener("submit", (event) => {
   run($("tool").value, args);
 });
 
-$("more").addEventListener("click", () => drawCases(true));
+$("more").addEventListener("click", () => {
+  drawCases(true);
+  // The button hides itself; move focus to the first newly shown case so it is not lost.
+  const next = $("flagged").children[6];
+  next.tabIndex = -1;
+  next.focus();
+});
 $("refresh").addEventListener("click", () => loadChain());
 
 $("verify").addEventListener("click", async () => {
@@ -269,4 +275,8 @@ $("verify").addEventListener("click", async () => {
   } catch (error) {
     $("seal").textContent = error.message;
   }
+});
+
+fetch("/health").then((r) => r.json()).then((health) => {
+  if (health.data === "loaded") $("source").textContent = "Your loaded data";
 });

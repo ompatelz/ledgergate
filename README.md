@@ -11,8 +11,9 @@
 by the official Python SDK client, and no AI model is in the recording. The tampering at the end is
 a script editing the audit database directly.
 
-**All data is synthetic**, produced by a seeded generator. There are no real companies, people or
-bank numbers in this project (account references look like `SYNTH-ACCT-123456`).
+**All data in this repository is synthetic**, produced by a seeded generator. There are no real
+companies, people or bank numbers in it (account references look like `SYNTH-ACCT-123456`). You
+can [load your own CSV files](#use-your-own-data) in its place.
 
 ## Highlights
 
@@ -43,20 +44,9 @@ LedgerGate narrows that: no free-form queries, default-deny roles, and a log of 
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    AI[AI client] -- stdio --> MCP[MCP server<br/>role from env]
-    Browser -- bearer token --> Web[FastAPI + HTML/JS]
-    CLI[CLI]
-    MCP --> Gate
-    Web --> Gate
-    CLI --> Gate
-    Gate[service.call<br/>role check, validation] -- read-only --> Ledger[(ledger.db)]
-    Gate -- every attempt --> Audit[(audit.db<br/>append-only)]
-    Setup[ledgergate setup<br/>generate, train, score] --> Ledger
-```
+![Architecture: an AI client (through the MCP server), a browser (through FastAPI) and the CLI all call one gate, service.call. It checks the role and arguments, reads ledger.db read-only and records every attempt in the append-only audit.db. ledgergate setup or load writes ledger.db beforehand.](docs/architecture.svg)
 
-Scoring happens once, in `ledgergate setup`, and the flags are stored with the ledger. The server
+Scoring happens once, in `ledgergate setup` (or `load`), and the flags are stored with the ledger. The server
 loads no model and unpickles nothing.
 
 ## Tools and roles
@@ -71,6 +61,15 @@ loads no model and unpickles nothing.
 
 The web page can also verify the audit hash chain (`POST /api/audit/verify`, auditor only; the
 check is itself logged).
+
+A hash chain alone cannot tell that its newest entries were cut off. `verify-audit` prints the
+`head` (entry number and hash); keep it somewhere the server cannot write (an email, a ticket) and
+check it later:
+
+```bash
+uv run ledgergate verify-audit                  # prints head (store this elsewhere): 12:3f9a...
+uv run ledgergate verify-audit --expect 12:...  # fails if that entry was removed or rewritten
+```
 
 ## Quickstart
 
@@ -100,10 +99,49 @@ uv run ledgergate serve            # http://127.0.0.1:8000
 
 PowerShell: `$env:LEDGERGATE_TOKEN_AUDITOR = python -c "import secrets; print(secrets.token_urlsafe(32))"`.
 
-### Connect an MCP client
+## Use your own data
 
-The server speaks stdio. Add this to your client's MCP configuration (the exact file depends on
-the client), with the absolute path to your clone:
+```bash
+uv run ledgergate load --payments payments.csv --invoices invoices.csv
+```
+
+This replaces the demo ledger (`data/ledger.db`); `uv run ledgergate setup` brings the demo back.
+The audit log is kept and records the load. `--invoices` is optional and only feeds `who_owes_us`.
+Both files are UTF-8 with a header row, and only these columns:
+
+`payments.csv` (`memo` may be left out):
+
+```csv
+counterparty,direction,paid_at,amount,invoice_ref,account_ref,memo
+Example Paper Co,out,2025-03-03,1250.00,INV-1001,vendor-acct-A,office supplies
+Example Client Ltd,in,2025-03-04T09:30,4800.00,SI-7,client-acct-B,
+```
+
+`invoices.csv` (money customers owe you; leave `paid_on` empty while unpaid):
+
+```csv
+customer,number,issued,due,amount,paid_on
+Example Client Ltd,SI-7,2025-02-02,2025-03-04,4800.00,2025-03-04
+Example Client Ltd,SI-8,2025-02-20,2025-03-22,950.00,
+```
+
+- `direction` is `out` (you paid a vendor) or `in` (a customer paid you).
+- Dates are `YYYY-MM-DD`; `paid_at` may add `THH:MM` local time, with no time zone. A date without
+  a time is never flagged for unusual hours.
+- Amounts are positive, up to two decimals, no thousands separators or currency symbols.
+- Every row is checked first. If any is wrong, you get the line numbers and nothing changes.
+- `account_ref` is shown to auditors and, through `bank_change_history`, to their AI client. It only
+  has to differ between accounts, so use a masked label (`acct-ending-4421`), not a full number.
+- Loaded data is flagged by the **rules only**, with no model score. The rules were measured on
+  synthetic data; their precision and recall on your data are unknown. Treat flags as things to check.
+- Restrict access to the `data/` folder: the database is not encrypted.
+
+## Connect an AI client
+
+The server speaks stdio. Run `uv sync` and `uv run ledgergate setup` (or `load`) first. Then add this
+to your client's MCP configuration with the absolute path to your clone. In Claude Desktop that is
+**Settings > Developer > Edit Config** (`claude_desktop_config.json`); restart the app afterwards.
+On Windows, write the path with forward slashes (`C:/Users/you/ledgergate`).
 
 ```json
 {
@@ -123,9 +161,13 @@ With Claude Code:
 claude mcp add ledgergate -e LEDGERGATE_ROLE=clerk -- uv run --directory /absolute/path/to/ledgergate ledgergate-mcp
 ```
 
+If the client reports that `uv` cannot be found, give its full path as `command` (from `which uv`,
+or `where.exe uv` on Windows).
+
 The role comes from the environment set by whoever configures the client; the model has no way to
-change it. Only the tools that role may use are listed. The server has been tested with the SDK's
-own client (in memory and over stdio), not with every desktop client.
+change it. Only the tools that role may use are listed. A test reads the JSON block above from this
+file and starts exactly that command with the official MCP Python SDK client. **It has not been
+tried inside a desktop AI app.** Whatever the tools return is sent to that app's model provider.
 
 ## Anomaly detection
 
@@ -172,12 +214,12 @@ uv run ledgergate evaluate
 | Threat | What is done | What is left |
 |---|---|---|
 | Assistant reads more than it should | Fixed parameterised queries, no SQL tool, default-deny role table, account references only for `auditor` | A role sees everything its tools cover; there is no per-row permission |
-| Prompt injection in ledger text | Treated as untrusted data: returned in `untrusted_*` fields with a warning, control characters stripped, length capped, rendered with `textContent` | **Labels do not stop a model from obeying text.** The real limit is that tools are read-only and role-capped. Other tools connected to the same assistant could be abused or used to send data out |
+| Prompt injection in ledger text | Treated as untrusted data: returned in `untrusted_*` fields with a warning, control and invisible characters stripped, length capped, rendered with `textContent` | **Labels do not stop a model from obeying text.** The real limit is that tools are read-only and role-capped. Other tools connected to the same assistant could be abused or used to send data out |
 | Injection via arguments | Typed validation, unknown fields rejected, bound SQL parameters, ledger opened read-only | |
-| Unauthenticated web access | Bearer token per role, constant-time comparison, short or unset tokens disabled, body size limit, CSP | No rate limiting, expiry, rotation or per-user identity; use TLS in front |
-| Hiding what was read | Each call that reaches the gate (ok, denied, invalid, error) is logged before data is returned; if logging fails nothing is returned. Triggers block update/delete; a hash chain exposes edits | Anyone who can write the file can drop triggers and rebuild the chain or cut off the tail. Ship logs elsewhere for real assurance |
+| Unauthenticated web access | Bearer token per role, constant-time comparison, short or unset tokens disabled, 4 KB body limit, per-address limits (120 API requests and 10 wrong tokens a minute), CSP and same-origin headers | Limits are in memory and per process (behind a proxy everyone shares one bucket); no token expiry, rotation or per-user identity; no connection timeouts against slow clients. Use TLS and a proxy in front |
+| Hiding what was read | Each call that reaches the gate (ok, denied, invalid, error) is logged before data is returned; if logging fails nothing is returned. Triggers block update/delete; a hash chain exposes edits; a saved head exposes truncation or a rebuild | Anyone who can write the file can drop triggers, then cut off the tail or rebuild the chain. Only a head saved elsewhere catches that, and only up to that entry. Ship logs elsewhere for real assurance |
 
-Also not logged: failed web authentication; web request bodies that are too large or not a JSON
+Also not logged: failed web authentication and rate-limited requests; web request bodies that are too large or not a JSON
 object; and MCP calls the SDK rejects before they reach the gate (tools the role was never offered,
 wrongly typed arguments). Over MCP, unknown argument names are dropped by the SDK rather than
 rejected, so they never reach a query or the log. The demo ledger includes one hostile memo on
@@ -185,7 +227,7 @@ purpose.
 
 ## Limitations
 
-- Synthetic data, one currency, four anomaly types, no accounting system integration.
+- One currency, four anomaly types, CSV import only (no accounting system integration).
 - The CLI takes `--role` as given: anyone with shell access to the files is already trusted.
 - Roles are shared tokens, so the log records a role, not a person.
 - Detection is a batch step; there is no live scoring of new payments.

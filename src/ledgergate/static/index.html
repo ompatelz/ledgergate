@@ -12,7 +12,7 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="bar wrap">
     <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">LedgerGate</a>
-    <span class="synthetic">Synthetic data only</span>
+    <span id="source" class="synthetic">Synthetic data only</span>
     <span id="who" class="who">Locked</span>
     <button id="signout" type="button" class="ghost" hidden>Sign out</button>
   </header>
@@ -103,7 +103,7 @@
             <button id="refresh" type="button" class="ghost">Refresh</button>
           </div>
           <p id="seal" class="seal" role="status"></p>
-          <p class="hint">Verifying finds edits and removals in the middle. It cannot see a cut-off tail or a chain rebuilt by someone who can write the file.</p>
+          <p class="hint">Verifying finds edits and removals in the middle. To catch a cut-off tail or a rebuilt chain, save the head with <code>ledgergate verify-audit</code> and check it later with <code>--expect</code>.</p>
         </div>
         <ol id="audit" class="chain" tabindex="0" aria-label="Newest audit entries"></ol>
       </div>
@@ -132,7 +132,7 @@
           <ul>
             <li>Synthetic data, one currency, four anomaly types, no accounting system integration.</li>
             <li>Roles are shared tokens, so the log records a role, not a person.</li>
-            <li>No rate limiting or token expiry. Use TLS in front.</li>
+            <li>Rate limiting is per process and there is no token expiry. Use TLS in front.</li>
             <li>Labelling ledger text as untrusted does not stop a model from obeying it. The limit is that tools are read-only and capped by role.</li>
           </ul>
         </div>

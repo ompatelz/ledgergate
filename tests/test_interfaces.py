@@ -11,6 +11,7 @@ from mcp import Client, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 from ledgergate import store
+from ledgergate import web as webapp
 from ledgergate.mcp_server import build
 from ledgergate.web import app
 
@@ -19,6 +20,8 @@ TOKENS = {role: f"test-{role}-token-0123456789" for role in ("viewer", "clerk", 
 
 @pytest.fixture
 def web(monkeypatch):
+    webapp._requests.clear()
+    webapp._failures.clear()
     for role, token in TOKENS.items():
         monkeypatch.setenv(f"LEDGERGATE_TOKEN_{role.upper()}", token)
     return TestClient(app)
@@ -63,7 +66,8 @@ def test_audit_verify_endpoint_respects_roles_and_finds_tampering(web, data):
         assert response.status_code == 403 and "intact" not in response.json()
     assert [e["outcome"] for e in store.read_audit(5)] == ["denied"] * 2
     ok = web.post(url, headers=bearer("auditor")).json()
-    assert ok == {"intact": True, "entries": 2, "first_broken_id": None}
+    assert (ok["intact"], ok["entries"], ok["first_broken_id"]) == (True, 2, None)
+    assert store.has_checkpoint(ok["head"])
     db = sqlite3.connect(data / "audit.db")
     db.execute("DROP TRIGGER audit_no_update")
     db.execute("UPDATE audit SET role = 'auditor' WHERE id = 1")
@@ -128,3 +132,21 @@ def test_mcp_server_works_over_stdio(data):
     result = asyncio.run(run())
     assert not result.is_error
     assert result.structured_content["count"] == 1
+
+
+def test_readme_mcp_snippet_starts_with_the_official_client(data):
+    root = Path(__file__).parents[1]
+    readme = (root / "README.md").read_text("utf-8")
+    server = json.loads(readme.split("```json\n")[1].split("```")[0])["mcpServers"]["ledgergate"]
+    args = [str(root) if a == "/absolute/path/to/ledgergate" else a for a in server["args"]]
+
+    async def run():
+        params = StdioServerParameters(
+            command=server["command"],
+            args=args,
+            env={**os.environ, **server["env"], "LEDGERGATE_DATA": str(data)},
+        )
+        async with Client(stdio_client(params)) as client:
+            return await client.call_tool("who_owes_us", {"limit": 1})
+
+    assert asyncio.run(run()).structured_content["count"] == 1
