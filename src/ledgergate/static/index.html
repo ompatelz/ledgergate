@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LedgerGate</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>LedgerGate</h1>
+    <p>Synthetic data only. Every read below is written to the audit log.</p>
+  </header>
+  <main>
+    <form id="login">
+      <label for="token">Access token</label>
+      <input id="token" type="password" autocomplete="off" required>
+      <button>Sign in</button>
+    </form>
+    <p id="status" role="status"></p>
+
+    <section id="flagged-section" hidden>
+      <h2>Flagged payments</h2>
+      <div class="scroll" id="flagged"></div>
+    </section>
+
+    <section id="try-section" hidden>
+      <h2>Try a tool</h2>
+      <form id="try">
+        <label for="tool">Tool</label>
+        <select id="tool"></select>
+        <label for="args">Arguments (JSON)</label>
+        <input id="args" value="{}" spellcheck="false">
+        <button>Run</button>
+      </form>
+      <div class="scroll" id="result"></div>
+    </section>
+
+    <section id="audit-section" hidden>
+      <h2>Audit log</h2>
+      <button id="refresh" type="button">Refresh</button>
+      <div class="scroll" id="audit"></div>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
