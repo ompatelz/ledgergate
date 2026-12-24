@@ -17,9 +17,9 @@ the log. LedgerGate does not approve or block payments; it flags them and gates 
 
 [![The demo signed in as viewer: the gate refuses the suspicious_payments tool](docs/screenshot.png)](https://ompatelz.github.io/ledgergate/)
 
-**Result on payment anomaly detection: simple rules beat the machine learning models** (F1 0.534
-against 0.293 and 0.204 on shifted synthetic holdout data). The rules find 92% of planted
-anomalies, and 38% of what they flag is a planted one. [Full table and caveats](#anomaly-detection).
+**Result on payment anomaly detection: simple rules beat the machine learning models** (F1 0.507
+against 0.293 and 0.204 on shifted synthetic holdout data). The rules find 93% of planted
+anomalies, and 35% of what they flag is a planted one. [Full table and caveats](#anomaly-detection).
 
 [Watch the local app as a video (MP4)](docs/demo.mp4): it includes an MCP client call (official
 Python SDK, no AI model) and a script editing the audit database, which chain verification catches.
@@ -140,9 +140,12 @@ Example Client Ltd,SI-8,2025-02-20,2025-03-22,950.00,
 ```
 
 - `direction` is `out` (you paid a vendor) or `in` (a customer paid you).
-- Vendor and customer names that differ only in capitals, spacing or hidden characters are one and
-  the same. Look-alike letters from other alphabets are still different names, and a new name has no
-  history to be compared with.
+- Vendor and customer names that differ only in capitals, spacing, hidden characters or the common
+  Cyrillic and Greek look-alike letters are one and the same, shown as first spelled. This is a
+  short list, not every look-alike (`0` for `O` is not on it), and a new name has no history to be
+  compared with.
+- A payment's id comes from its content (not the memo), so loading the same rows again keeps the ids
+  in older audit entries valid. A changed row gets a new id.
 - Dates are `YYYY-MM-DD`; `paid_at` may add `THH:MM` local time, with no time zone. A date without
   a time is never flagged for unusual hours.
 - Amounts are positive, up to two decimals, no thousands separators or currency symbols.
@@ -202,10 +205,10 @@ Mean over the five holdout seeds (11,514 outgoing payments, 265 planted anomalie
 
 | Detector | Precision | Recall | F1 | F1 range | Validation F1 |
 |---|--:|--:|--:|--:|--:|
-| Rules only (baseline) | 0.376 | 0.922 | 0.534 | 0.495-0.560 | 0.575 |
+| Rules only (baseline) | 0.350 | 0.929 | 0.507 | 0.437-0.550 | 0.531 |
 | Isolation forest | 0.301 | 0.292 | 0.293 | 0.207-0.413 | 0.527 |
 | Random forest (supervised) | 0.674 | 0.121 | 0.204 | 0.136-0.269 | **0.931** |
-| Rules or random forest (deployed) | 0.376 | 0.922 | 0.534 | 0.495-0.560 | 0.575 |
+| Rules or random forest (deployed) | 0.350 | 0.929 | 0.507 | 0.437-0.550 | 0.531 |
 
 **What this shows:** no model beat the rules baseline on shifted anomalies. The random forest
 looked excellent on validation data that resembled its training data and then missed most of the
@@ -216,6 +219,15 @@ rules; it supplies the `score` column, a learned "resembles the training anomali
 be low for a payment the rules flag. The choice to keep the rules was made after seeing the
 holdout results, so that row is not an unbiased estimate for the deployed system. The rules were
 also written by the same person as the generator, which favours them.
+
+Two rules were later tightened to close evasions, also with the holdout seeds already seen:
+
+- A later account stays flagged for 30 days, not only on its first payment. This **lowered
+  precision from 0.376 to 0.350** (F1 0.534 to 0.507). The synthetic data never
+  pays a fraudulent account twice, so the table shows that change's cost (extra flags on genuine
+  account changes) and none of its benefit.
+- An amount is also compared with the vendor's first five payments, so small repeated raises add up.
+  This raised recall from 0.922 to 0.929.
 
 **Synthetic results do not predict real-world performance.**
 
@@ -234,6 +246,7 @@ uv run ledgergate evaluate
 | Prompt injection in ledger text | Treated as untrusted data: returned in `untrusted_*` fields with a warning, control and invisible characters stripped, length capped, rendered with `textContent` | **Labels do not stop a model from obeying text.** The real limit is that tools are read-only and role-capped. Other tools connected to the same assistant could be abused or used to send data out |
 | Injection via arguments | Typed validation, unknown fields rejected, bound SQL parameters, ledger opened read-only | |
 | Unauthenticated web access | Bearer token per role, constant-time comparison, short or unset tokens disabled, 4 KB body limit, per-address limits (120 API requests and 10 wrong tokens a minute), CSP and same-origin headers | Limits are in memory and per process (behind a proxy everyone shares one bucket); no token expiry, rotation or per-user identity; no connection timeouts against slow clients. Use TLS and a proxy in front |
+| Code on the static demo | Meta-tag CSP limits scripts to the site and one pinned Pyodide folder on jsDelivr; `pyodide.js` has an integrity hash | The other files Pyodide then fetches from that folder have no integrity hash here; GitHub Pages cannot send headers, so the demo can be framed. It holds synthetic data only |
 | Hiding what was read | Each call that reaches the gate (ok, denied, invalid, error) is logged before data is returned; if logging fails nothing is returned. Triggers block update/delete; a hash chain exposes edits; a saved head exposes truncation or a rebuild | Anyone who can write the file can drop triggers, then cut off the tail or rebuild the chain. Only a head saved elsewhere catches that, and only up to that entry. Ship logs elsewhere for real assurance |
 
 Also not logged: failed web authentication and rate-limited requests; web request bodies that are too large or not a JSON
@@ -245,10 +258,9 @@ purpose.
 ## Limitations
 
 - One currency, four anomaly types, CSV import only (no accounting system integration).
-- `load` numbers payments by date, so record ids in older audit entries refer to the ledger loaded at
-  that time, not to whatever now has the same number.
-- "New account" means never paid before: a second payment to a fraudster's account is not flagged for
-  that again, and raising amounts in small steps stays under the unusual-amount rule.
+- A changed account is flagged for 30 days; a fraudster who waits longer is not flagged for it again.
+- Amounts that stay within 3 times the vendor's usual and earliest amounts are never flagged as
+  unusual. A vendor whose prices really grew past that stays flagged.
 - The CLI takes `--role` as given: anyone with shell access to the files is already trusted.
 - Roles are shared tokens, so the log records a role, not a person.
 - Detection is a batch step; there is no live scoring of new payments.
