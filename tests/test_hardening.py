@@ -67,3 +67,25 @@ def test_cut_off_tail_is_caught_by_a_saved_checkpoint(data, monkeypatch, capsys)
     monkeypatch.setattr(sys, "argv", ["ledgergate", "verify-audit", "--expect", head])
     with pytest.raises(SystemExit, match="CHECKPOINT MISSING"):
         cli.main()
+
+
+def test_renumbered_audit_entry_breaks_the_chain(data):
+    for _ in range(3):
+        service.call("viewer", "who_owes_us", {}, "test")
+    db = sqlite3.connect(data / "audit.db")
+    db.execute("DROP TRIGGER audit_no_update")
+    db.execute("UPDATE audit SET id = 99 WHERE id = 3")
+    db.commit()
+    db.close()
+    assert store.check_audit()[1] == 99
+
+
+def test_unreadable_bytes_in_the_log_count_as_broken(data):
+    service.call("viewer", "who_owes_us", {}, "test")
+    db = sqlite3.connect(data / "audit.db")
+    db.execute("DROP TRIGGER audit_no_update")
+    db.execute("UPDATE audit SET args = CAST(x'ff' AS TEXT)")
+    db.commit()
+    db.close()
+    assert store.check_audit()[1] == 1
+    assert store.read_audit(1)[0]["args"] == "\ufffd"

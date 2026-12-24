@@ -2,6 +2,9 @@
 
 The real web app answers every request here, for each role, on freshly generated synthetic data.
 The page replays those answers; nothing in ``demo.json`` is written by hand.
+
+``playground.html`` is the live part: it gets copies of the package's own modules and the
+synthetic ledger, and runs them in the visitor's browser.
 """
 
 import json
@@ -14,20 +17,23 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from ledgergate import cli, service, web
+from ledgergate import cli, service, store, web
 
 HERE = Path(__file__).parent
+MODULES = ("__init__", "generate", "store", "service", "detect", "load")
 REPO = "https://github.com/ompatelz/ledgergate"
 CSP = "default-src 'self'; base-uri 'none'; form-action 'none'"
 BANNER = f"""<p class="demo-banner"><strong>Static demo with recorded responses.</strong>
   A build ran the real server on synthetic data and saved what it answered to each role. Your
   clicks are not sent anywhere or added to the log. Real enforcement happens in the server:
-  <a href="{REPO}/blob/main/src/ledgergate/service.py">read the gate's code</a>.</p>"""
+  <a href="{REPO}/blob/main/src/ledgergate/service.py">read the gate's code</a>.
+  <a href="playground.html">Or run that code live on a payment you make up</a>.</p>"""
 ROLES = """<div id="roles" class="row" role="group" aria-label="Try the demo as">
   <button type="button" data-role="viewer">Try as viewer</button>
   <button type="button" data-role="clerk">Try as clerk</button>
   <button type="button" data-role="auditor">Try as auditor</button>
 </div>
+<p><a class="own" href="playground.html">Make up your own payment (live, in your browser)</a></p>
 """
 
 
@@ -97,13 +103,18 @@ def build(out: Path) -> None:
         try:
             cli.setup()
             answers = record(TestClient(web.app))
+            out.mkdir(parents=True, exist_ok=True)
+            shutil.copy(store.data_dir() / "ledger.db", out / "ledger.db")
         finally:
             os.environ.clear()
             os.environ.update(saved)
-    out.mkdir(parents=True, exist_ok=True)
     shutil.copytree(web.STATIC, out, dirs_exist_ok=True)
     (out / "index.html").write_text(page(), encoding="utf-8")
-    for name in ("demo.js", "demo.css"):
+    (out / "py/ledgergate").mkdir(parents=True, exist_ok=True)
+    for name in MODULES:
+        shutil.copy(web.STATIC.parent / f"{name}.py", out / "py/ledgergate")
+    shutil.copy(HERE / "playground.py", out / "py")
+    for name in ("demo.js", "demo.css", "playground.html", "playground.js", "playground.css"):
         shutil.copy(HERE / name, out / name)
     (out / "demo.json").write_text(json.dumps(answers, separators=(",", ":")), encoding="utf-8")
     print(f"static demo -> {out}")

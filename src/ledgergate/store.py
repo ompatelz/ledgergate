@@ -82,6 +82,8 @@ def _open_audit() -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(path, timeout=10, isolation_level=None)
     db.row_factory = sqlite3.Row
+    # Bytes that are not UTF-8 must show up as a broken entry, not crash verification.
+    db.text_factory = lambda raw: raw.decode("utf-8", "replace")
     db.executescript(AUDIT_SCHEMA)
     return db
 
@@ -134,8 +136,11 @@ def check_audit() -> tuple[int, int | None, str]:
     with closing(_open_audit()) as db:
         for row in db.execute("SELECT * FROM audit ORDER BY id"):
             count += 1
+            # Ids are not hashed, but they are issued 1, 2, 3...: a gap means renumbered or removed.
             if broken is None and (
-                row["prev_hash"] != prev or row["hash"] != _digest(prev, [row[f] for f in FIELDS])
+                row["id"] != count
+                or row["prev_hash"] != prev
+                or row["hash"] != _digest(prev, [row[f] for f in FIELDS])
             ):
                 broken = row["id"]
             prev = row["hash"]

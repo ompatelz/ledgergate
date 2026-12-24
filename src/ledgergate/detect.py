@@ -6,7 +6,6 @@ from datetime import datetime
 from statistics import median
 
 import numpy as np
-from sklearn.ensemble import IsolationForest, RandomForestClassifier
 
 from .generate import KINDS, Ledger, generate
 
@@ -35,7 +34,8 @@ FEATURES = (
 
 
 def _norm_ref(ref: str) -> str:
-    return re.sub(r"[^A-Z0-9]", "", ref.upper())
+    # A reference with no A-Z or digits is compared as written, not as an empty string.
+    return re.sub(r"[^A-Z0-9]", "", ref.upper()) or ref
 
 
 def features(payments: list[dict]) -> tuple[list[int], np.ndarray]:
@@ -80,8 +80,11 @@ def features(payments: list[dict]) -> tuple[list[int], np.ndarray]:
 def rule_reasons(row: np.ndarray) -> list[str]:
     f = dict(zip(FEATURES, row, strict=True))
     hits = (
-        # An amount paid 3+ times before is treated as a subscription, not a duplicate.
-        bool(f["ref_seen"]) or (f["days_same_amount"] <= 7 and f["same_amount_count"] < 3),
+        # An amount paid 3+ times before is treated as a subscription, unless the last one was
+        # under 24 hours ago.
+        bool(f["ref_seen"])
+        or f["days_same_amount"] <= 0
+        or (f["days_same_amount"] <= 7 and f["same_amount_count"] < 3),
         bool(f["new_account"]),
         f["n_prior"] >= 3 and f["log_ratio"] > math.log(3),
         bool(f["weekend"]) or f["hour"] < 7 or f["hour"] >= 19,
@@ -108,6 +111,9 @@ class Detector:
     NAMES = ("rules", "isolation_forest", "random_forest", "rules_or_random_forest")
 
     def __init__(self) -> None:
+        # Imported here so the loader and rules run without scikit-learn (the browser playground).
+        from sklearn.ensemble import IsolationForest, RandomForestClassifier
+
         train = [_labelled(generate(s, "train")) for s in TRAIN_SEEDS]
         x = np.vstack([t[1] for t in train])
         y = np.concatenate([t[2] for t in train])

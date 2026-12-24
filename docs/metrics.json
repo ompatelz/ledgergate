@@ -20,15 +20,15 @@
   "validation_f1": {
     "isolation_forest": 0.527,
     "random_forest": 0.931,
-    "rules": 0.584,
-    "rules_or_random_forest": 0.584
+    "rules": 0.575,
+    "rules_or_random_forest": 0.575
   },
   "detectors": {
     "rules": {
-      "precision": 0.379,
+      "precision": 0.376,
       "recall": 0.922,
-      "f1": 0.536,
-      "f1_min": 0.5,
+      "f1": 0.534,
+      "f1_min": 0.495,
       "f1_max": 0.56,
       "recall_by_kind": {
         "duplicate": 0.926,
@@ -64,10 +64,10 @@
       }
     },
     "rules_or_random_forest": {
-      "precision": 0.379,
+      "precision": 0.376,
       "recall": 0.922,
-      "f1": 0.536,
-      "f1_min": 0.5,
+      "f1": 0.534,
+      "f1_min": 0.495,
       "f1_max": 0.56,
       "recall_by_kind": {
         "duplicate": 0.926,

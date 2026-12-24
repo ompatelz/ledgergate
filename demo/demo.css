@@ -4,3 +4,5 @@
 #roles { margin-top: 1.5rem; }
 /* Arguments cannot be edited here: only the calls behind the tool buttons were recorded. */
 #try { display: none !important; }
+.own { color: var(--brass); font-weight: 700; }
+#roles + p { margin-top: .9rem; }

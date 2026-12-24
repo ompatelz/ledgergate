@@ -1,0 +1,12 @@
+main { padding-block: 2rem 4rem; max-width: 58rem; }
+main a, .back { color: var(--brass); }
+h2 { margin-top: 2.5rem; }
+.note { border-left: 4px solid var(--brass); padding: .5rem 1rem; background: var(--steel); }
+.verdict { margin: 1rem 0; }
+#pay { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .8rem; margin-top: 1rem; align-items: end; }
+#pay input, #pay select { display: block; width: 100%; margin-top: .25rem; color: var(--fog); }
+#outcome { margin-top: 1.5rem; }
+#outcome h3 { margin-top: 1.2rem; }
+#outcome .verdict { margin: .4rem 0; min-height: 0; }
+#outcome code { display: block; font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .4rem; }
+.seal { margin: .8rem 0; }

@@ -5,14 +5,19 @@ should, and every attempt that reaches the gate is logged.**
 
 ### [Try the live demo](https://ompatelz.github.io/ledgergate/)
 
-Pick a role and press a tool. It is a static page replaying answers recorded from the real server.
+Pick a role and press a tool: the main page replays answers recorded from the real server.
+
+Or **[make up your own payment](https://ompatelz.github.io/ledgergate/playground.html)**: that page
+runs this repository's Python files live in your browser (Pyodide). It shows whether the row is
+valid, which rules flag it, what each role may read back and the audit entries, and lets you attack
+the log. LedgerGate does not approve or block payments; it flags them and gates who reads them.
 
 [![CI](https://github.com/ompatelz/ledgergate/actions/workflows/ci.yml/badge.svg)](https://github.com/ompatelz/ledgergate/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [![The demo signed in as viewer: the gate refuses the suspicious_payments tool](docs/screenshot.png)](https://ompatelz.github.io/ledgergate/)
 
-**Result on payment anomaly detection: simple rules beat the machine learning models** (F1 0.536
+**Result on payment anomaly detection: simple rules beat the machine learning models** (F1 0.534
 against 0.293 and 0.204 on shifted synthetic holdout data). The rules find 92% of planted
 anomalies, and 38% of what they flag is a planted one. [Full table and caveats](#anomaly-detection).
 
@@ -38,7 +43,8 @@ can [load your own CSV files](#use-your-own-data) in its place.
 - Append-only, hash-chained audit log; data is not returned if logging fails
 - Ledger text treated as untrusted; [limits are written down](#threat-model)
 
-The page is plain HTML, CSS and JavaScript with no external requests. Fonts are
+The server's page is plain HTML, CSS and JavaScript with no external requests (only the demo's
+playground page downloads Pyodide, from jsDelivr, when you press its start button). Fonts are
 [Archivo](https://github.com/Omnibus-Type/Archivo) and IBM Plex Mono, both under the
 [SIL Open Font License](src/ledgergate/static/fonts). Archivo is trimmed to the weights and widths
 the page uses.
@@ -69,7 +75,8 @@ loads no model and unpickles nothing.
 The web page can also verify the audit hash chain (`POST /api/audit/verify`, auditor only; the
 check is itself logged).
 
-A hash chain alone cannot tell that its newest entries were cut off. `verify-audit` prints the
+A hash chain alone cannot tell that its newest entries were cut off. (Entry numbers must run 1, 2,
+3..., so a cut shows up after the next write unless SQLite's sequence counter was reset too.) `verify-audit` prints the
 `head` (entry number and hash); keep it somewhere the server cannot write (an email, a ticket) and
 check it later:
 
@@ -133,6 +140,9 @@ Example Client Ltd,SI-8,2025-02-20,2025-03-22,950.00,
 ```
 
 - `direction` is `out` (you paid a vendor) or `in` (a customer paid you).
+- Vendor and customer names that differ only in capitals, spacing or hidden characters are one and
+  the same. Look-alike letters from other alphabets are still different names, and a new name has no
+  history to be compared with.
 - Dates are `YYYY-MM-DD`; `paid_at` may add `THH:MM` local time, with no time zone. A date without
   a time is never flagged for unusual hours.
 - Amounts are positive, up to two decimals, no thousands separators or currency symbols.
@@ -192,10 +202,10 @@ Mean over the five holdout seeds (11,514 outgoing payments, 265 planted anomalie
 
 | Detector | Precision | Recall | F1 | F1 range | Validation F1 |
 |---|--:|--:|--:|--:|--:|
-| Rules only (baseline) | 0.379 | 0.922 | 0.536 | 0.500-0.560 | 0.584 |
+| Rules only (baseline) | 0.376 | 0.922 | 0.534 | 0.495-0.560 | 0.575 |
 | Isolation forest | 0.301 | 0.292 | 0.293 | 0.207-0.413 | 0.527 |
 | Random forest (supervised) | 0.674 | 0.121 | 0.204 | 0.136-0.269 | **0.931** |
-| Rules or random forest (deployed) | 0.379 | 0.922 | 0.536 | 0.500-0.560 | 0.584 |
+| Rules or random forest (deployed) | 0.376 | 0.922 | 0.534 | 0.495-0.560 | 0.575 |
 
 **What this shows:** no model beat the rules baseline on shifted anomalies. The random forest
 looked excellent on validation data that resembled its training data and then missed most of the
@@ -235,6 +245,10 @@ purpose.
 ## Limitations
 
 - One currency, four anomaly types, CSV import only (no accounting system integration).
+- `load` numbers payments by date, so record ids in older audit entries refer to the ledger loaded at
+  that time, not to whatever now has the same number.
+- "New account" means never paid before: a second payment to a fraudster's account is not flagged for
+  that again, and raising amounts in small steps stays under the unusual-amount rule.
 - The CLI takes `--role` as given: anyone with shell access to the files is already trusted.
 - Roles are shared tokens, so the log records a role, not a person.
 - Detection is a batch step; there is no live scoring of new payments.
@@ -247,7 +261,7 @@ uv run pytest
 uv run ruff check . && uv run ruff format --check .
 ```
 
-`uv run python demo/build.py site` builds the static demo; GitHub Actions publishes it on each push
+`uv run python demo/build.py site` builds the demo site (serve it over HTTP to use the playground); GitHub Actions publishes it on each push
 to `main`.
 
 [`render.yaml`](render.yaml) and the [`Dockerfile`](Dockerfile) (non-root) are provided; the

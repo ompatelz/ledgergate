@@ -6,11 +6,12 @@ All rows are validated before anything is written; a rejected file leaves the ol
 import csv
 import hashlib
 import json
+import unicodedata
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from . import store
+from . import service, store
 from .detect import features, rule_reasons
 from .generate import Ledger
 
@@ -30,6 +31,15 @@ def _text(row: dict, column: str, limit: int, required: bool = True) -> str:
     if len(value) > limit:
         raise ValueError(f"{column} is longer than {limit} characters")
     return value
+
+
+def _name(row: dict, column: str) -> str:
+    """The name as shown: odd forms folded, hidden characters and extra spacing removed."""
+    spaced = " ".join(unicodedata.normalize("NFKC", _text(row, column, 80)).split())
+    name = " ".join(service._clean(spaced).split())
+    if not name:
+        raise ValueError(f"{column} has no visible characters")
+    return name
 
 
 def _cents(row: dict) -> int:
@@ -102,7 +112,7 @@ def _payment(row: dict) -> dict:
     if direction not in ("in", "out"):
         raise ValueError("direction must be in or out")
     return {
-        "name": _text(row, "counterparty", 80),
+        "name": _name(row, "counterparty"),
         "direction": direction,
         "paid_at": _moment(row),
         "amount_cents": _cents(row),
@@ -114,7 +124,7 @@ def _payment(row: dict) -> dict:
 
 def _invoice(row: dict) -> dict:
     return {
-        "name": _text(row, "customer", 80),
+        "name": _name(row, "customer"),
         "number": _text(row, "number", 100),
         "issued": _day(row, "issued"),
         "due": _day(row, "due"),
@@ -131,8 +141,15 @@ def load_csv(payments_csv: Path, invoices_csv: Path | None = None) -> str:
 
     parties: dict[tuple[str, str], int] = {}
 
+    names: list[str] = []
+
     def party(name: str, kind: str) -> int:
-        return parties.setdefault((name, kind), len(parties) + 1)
+        # Case and spacing do not make a new vendor, which would start a clean history.
+        key = ("".join(name.split()).casefold(), kind)
+        if key not in parties:
+            names.append(name)  # shown as first spelled
+            parties[key] = len(names)
+        return parties[key]
 
     payments.sort(key=lambda p: p["paid_at"])
     for number, p in enumerate(payments, 1):
@@ -150,7 +167,7 @@ def load_csv(payments_csv: Path, invoices_csv: Path | None = None) -> str:
         for i, row in zip(ids, rows, strict=True)
         if (hit := rule_reasons(row))
     ]
-    counterparties = [{"id": i, "name": n, "kind": k} for (n, k), i in parties.items()]
+    counterparties = [{"id": i, "name": names[i - 1], "kind": k} for (_, k), i in parties.items()]
     summary = {
         "payments": len(payments),
         "invoices": len(invoices),

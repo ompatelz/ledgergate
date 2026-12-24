@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/pyodide/v0.29.4/full/ 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.29.4/full/; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>LedgerGate: try your own payment</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="playground.css">
+</head>
+<body>
+  <header class="bar wrap">
+    <a class="brand" href="./"><img src="favicon.svg" alt="" width="28" height="28">LedgerGate</a>
+    <span class="synthetic">Synthetic data only</span>
+    <a class="back" href="./">Back to the recorded demo</a>
+  </header>
+
+  <main class="wrap">
+    <h1>Make up a payment. See what the code does with it.</h1>
+    <p class="lede">This page runs LedgerGate's Python files in your browser (<a href="https://pyodide.org">Pyodide</a>). It is live, not a recording. What you type stays in this tab and is gone when you close it.</p>
+    <p class="note"><strong>LedgerGate does not approve or block payments.</strong> It checks that a payment row is valid, flags odd ones for a person to look at, and decides which role may read what. That is what you will see here.</p>
+    <p class="hint">Starting downloads about 11 MB of Python (Pyodide 0.29.4, NumPy, Pydantic, SQLite) from the jsDelivr CDN, which sees your IP address as any host does. Nothing you type is sent to it or anywhere else.</p>
+    <p><button id="load" type="button">Start Python in my browser</button></p>
+    <p id="status" role="status" class="verdict" data-state="idle">Not started. Nothing has been downloaded yet.</p>
+
+    <div id="app" hidden>
+      <h2>Your payment</h2>
+      <p class="hint" id="profile"></p>
+      <div class="row" role="group" aria-label="Fill in an example">
+        <button type="button" class="ghost" data-example="ordinary">Ordinary payment</button>
+        <button type="button" class="ghost" data-example="repeat">Last invoice, paid again</button>
+        <button type="button" class="ghost" data-example="fraud">New account, 10x the amount</button>
+        <button type="button" class="ghost" data-example="disguise">Same, vendor name disguised</button>
+        <button type="button" class="ghost" data-example="weekend">Weekend, 2 a.m.</button>
+      </div>
+      <form id="pay">
+        <label>Vendor (pick one or invent one)<input name="counterparty" list="vendors" maxlength="200"></label>
+        <label>Amount<input name="amount" inputmode="decimal"></label>
+        <label>Paid at<input name="paid_at" type="datetime-local"></label>
+        <label>Invoice reference<input name="invoice_ref"></label>
+        <label>Paid to account<input name="account_ref"></label>
+        <label>Memo<input name="memo"></label>
+        <label>Read it back as<select name="role"><option>viewer</option><option selected>clerk</option><option>auditor</option></select></label>
+        <button>Submit payment</button>
+      </form>
+      <datalist id="vendors"></datalist>
+
+      <section id="outcome" aria-live="polite" hidden></section>
+
+      <h2>Audit log in this tab</h2>
+      <p class="hint">Written by the same code as the server's. This page reads it directly so every role can see it; through the gate only an auditor can.</p>
+      <div class="row">
+        <button type="button" id="verify">Verify chain</button>
+        <button type="button" class="ghost" data-tamper="edit">Attack: rewrite an entry</button>
+        <button type="button" class="ghost" data-tamper="delete">Attack: delete the newest entry</button>
+        <button type="button" class="ghost" id="reset">Clear the log</button>
+      </div>
+      <p id="seal" class="seal" role="status"></p>
+      <ol id="audit" class="chain" tabindex="0" aria-label="Newest audit entries"></ol>
+
+      <p class="hint">The code running here: <a href="py/ledgergate/load.py">load.py</a>, <a href="py/ledgergate/detect.py">detect.py</a>, <a href="py/ledgergate/service.py">service.py</a>, <a href="py/ledgergate/store.py">store.py</a> and <a href="py/playground.py">the glue for this page</a>, which holds no rules. Differences from a real server: there are no tokens (you just pick the role), flags come from the rules only (as for any loaded CSV), and you own the files.</p>
+    </div>
+  </main>
+  <script src="playground.js"></script>
+</body>
+</html>
