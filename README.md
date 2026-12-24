@@ -151,13 +151,14 @@ uv run ledgergate evaluate
 | Unauthenticated web access | Bearer token per role, constant-time comparison, short or unset tokens disabled, body size limit, CSP | No rate limiting, expiry, rotation or per-user identity; use TLS in front |
 | Hiding what was read | Each attempt (ok, denied, invalid) is logged before data is returned; if logging fails nothing is returned. Triggers block update/delete; a hash chain exposes edits | Anyone who can write the file can drop triggers and rebuild the chain or cut off the tail. Ship logs elsewhere for real assurance |
 
-Also not logged: failed web authentication, and MCP calls to tools the role was never offered
+Also not logged: failed web authentication, request bodies that are not a JSON object, and MCP calls to tools the role was never offered
 (the SDK rejects them as unknown before they reach the gate). The demo ledger includes one hostile
 memo on purpose.
 
 ## Limitations
 
 - Synthetic data, one currency, four anomaly types, no accounting system integration.
+- The CLI takes `--role` as given: anyone with shell access to the files is already trusted.
 - Roles are shared tokens, so the log records a role, not a person.
 - Detection is a batch step; there is no live scoring of new payments.
 - On a free host with an ephemeral disk the audit log is lost on restart.
