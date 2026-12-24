@@ -1,0 +1,37 @@
+[project]
+name = "ledgergate"
+version = "0.1.0"
+description = "Role-gated, audited MCP and web access to synthetic company accounts, with payment anomaly detection"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "mcp>=2.0",
+    "scikit-learn>=1.5",
+    "uvicorn>=0.30",
+]
+
+[project.scripts]
+ledgergate = "ledgergate.cli:main"
+ledgergate-mcp = "ledgergate.mcp_server:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S311", "S608"]  # seeded RNG is intentional; SQL fragments are constants only
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
