@@ -21,9 +21,9 @@ the log. LedgerGate does not approve or block payments; it flags them and gates 
 against 0.293 and 0.204 on shifted synthetic holdout data). The rules find 93% of planted
 anomalies, and 35% of what they flag is a planted one. [Full table and caveats](#anomaly-detection).
 
-[Watch the local app as a video (MP4)](docs/demo.mp4), recorded on an earlier version (the
-detector figures and limits it shows are out of date): it includes an MCP client call (official
-Python SDK, no AI model) and a script editing the audit database, which chain verification catches.
+[Watch a two-minute video (MP4, no sound)](docs/demo.mp4): the local app, an MCP client call (official
+Python SDK, no AI model), a script editing the audit database, which chain verification catches, and
+the browser playground. The wait while Pyodide downloads is cut.
 
 **All data in this repository is synthetic**, produced by a seeded generator. There are no real
 companies, people or bank numbers in it (account references look like `SYNTH-ACCT-123456`). You
