@@ -1,6 +1,8 @@
 import asyncio
+import importlib.util
 import json
 import os
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -150,3 +152,28 @@ def test_readme_mcp_snippet_starts_with_the_official_client(data):
             return await client.call_tool("who_owes_us", {"limit": 1})
 
     assert asyncio.run(run()).structured_content["count"] == 1
+
+
+def test_static_demo_is_recorded_from_the_real_gate(tmp_path, monkeypatch, ledger):
+    root = Path(__file__).parents[1]
+    spec = importlib.util.spec_from_file_location("demo_build", root / "demo/build.py")
+    demo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(demo)
+    # Rule flags from the fixture: skips model training, which `setup` would repeat.
+    monkeypatch.setattr(
+        demo.cli,
+        "setup",
+        lambda: store.write_ledger(store.data_dir() / "ledger.db", ledger, [(1, 0.5, "duplicate")]),
+    )
+    demo.build(tmp_path / "site")
+    answers = json.loads((tmp_path / "site/demo.json").read_text("utf-8"))
+    status = {
+        role: a['api/tools/suspicious_payments {"limit":5}'][0] for role, a in answers.items()
+    }
+    assert status == {"viewer": 403, "clerk": 403, "auditor": 200}
+    assert answers["auditor"]["api/audit/verify"][1]["intact"]
+    page = (tmp_path / "site/index.html").read_text("utf-8")
+    assert "Content-Security-Policy" in page and "Static demo with recorded responses" in page
+    assert not re.search(
+        r'(?:href|src)="/|url\(/', page + (tmp_path / "site/style.css").read_text()
+    )

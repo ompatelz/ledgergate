@@ -1,0 +1,6 @@
+.demo-banner { margin: 0; padding: .6rem 1.25rem; background: var(--brass); color: var(--ink); text-align: center; font-size: .9rem; }
+.demo-banner a { color: inherit; font-weight: 700; }
+.demo-banner :focus-visible { outline-color: var(--ink); }
+#roles { margin-top: 1.5rem; }
+/* Arguments cannot be edited here: only the calls behind the tool buttons were recorded. */
+#try { display: none !important; }

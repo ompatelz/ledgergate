@@ -9,7 +9,7 @@ const DEFAULTS = {
   who_owes_us: { limit: 5 },
   search_payments: { limit: 5 },
   suspicious_payments: { limit: 5 },
-  bank_change_history: { vendor: "" },
+  bank_change_history: {},
   read_audit_log: { limit: 10 },
 };
 const REASONS = {
@@ -67,7 +67,7 @@ async function gated(label, request) {
   }
 }
 
-const tool = (name, args) => gated(name, () => api(`/api/tools/${encodeURIComponent(name)}`, args));
+const tool = (name, args) => gated(name, () => api(`api/tools/${encodeURIComponent(name)}`, args));
 
 function table(target, records) {
   target.replaceChildren();
@@ -196,7 +196,7 @@ $("login").addEventListener("submit", async (event) => {
   token = entered;
   $("token").value = "";
   try {
-    const me = await api("/api/me");
+    const me = await api("api/me");
     role = me.role;
     $("status").textContent = `Signed in as ${role}.`;
     $("who").textContent = `Role: ${role}`;
@@ -213,8 +213,8 @@ $("login").addEventListener("submit", async (event) => {
       key.setAttribute("aria-label", key.title);
       key.addEventListener("click", () => {
         $("tool").value = name;
-        const args = DEFAULTS[name];
-        if (name === "bank_change_history") args.vendor = flags[0]?.counterparty || args.vendor || "vendor name";
+        // Built per press, so a vendor name seen by one role is never carried into the next.
+        const args = name === "bank_change_history" ? { vendor: flags[0]?.counterparty || "vendor name" } : DEFAULTS[name];
         $("args").value = JSON.stringify(args);
         run(name, args);
       });
@@ -266,7 +266,7 @@ $("refresh").addEventListener("click", () => loadChain());
 
 $("verify").addEventListener("click", async () => {
   try {
-    const result = await gated("verify_audit_chain", () => api("/api/audit/verify", undefined, "POST"));
+    const result = await gated("verify_audit_chain", () => api("api/audit/verify", undefined, "POST"));
     await loadChain(result.first_broken_id);
     $("seal").dataset.state = result.intact ? "allow" : "deny";
     $("seal").textContent = result.intact
@@ -277,6 +277,6 @@ $("verify").addEventListener("click", async () => {
   }
 });
 
-fetch("/health").then((r) => r.json()).then((health) => {
+fetch("health").then((r) => r.json()).then((health) => {
   if (health.data === "loaded") $("source").textContent = "Your loaded data";
 });

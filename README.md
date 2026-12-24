@@ -1,15 +1,23 @@
 # LedgerGate
 
-**Let an AI assistant answer questions about a company's accounts without handing it the database.**
+**Lets an AI assistant answer questions about your accounts while each role sees only what it
+should, and every attempt that reaches the gate is logged.**
+
+### [Try the live demo](https://ompatelz.github.io/ledgergate/)
+
+Pick a role and press a tool. It is a static page replaying answers recorded from the real server.
 
 [![CI](https://github.com/ompatelz/ledgergate/actions/workflows/ci.yml/badge.svg)](https://github.com/ompatelz/ledgergate/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-![Demo: the gate allows one call and refuses another, an MCP client calls a tool, an auditor reviews case files, and chain verification catches an edited audit entry](docs/demo.gif)
+[![The demo signed in as viewer: the gate refuses the suspicious_payments tool](docs/screenshot.png)](https://ompatelz.github.io/ledgergate/)
 
-[Watch the demo as MP4](docs/demo.mp4). It records the app running locally. The MCP call is made
-by the official Python SDK client, and no AI model is in the recording. The tampering at the end is
-a script editing the audit database directly.
+**Result on payment anomaly detection: simple rules beat the machine learning models** (F1 0.536
+against 0.293 and 0.204 on shifted synthetic holdout data). The rules find 92% of planted
+anomalies, and 38% of what they flag is a planted one. [Full table and caveats](#anomaly-detection).
+
+[Watch the local app as a video (MP4)](docs/demo.mp4): it includes an MCP client call (official
+Python SDK, no AI model) and a script editing the audit database, which chain verification catches.
 
 **All data in this repository is synthetic**, produced by a seeded generator. There are no real
 companies, people or bank numbers in it (account references look like `SYNTH-ACCT-123456`). You
@@ -30,11 +38,10 @@ can [load your own CSV files](#use-your-own-data) in its place.
 - Append-only, hash-chained audit log; data is not returned if logging fails
 - Ledger text treated as untrusted; [limits are written down](#threat-model)
 
-![The web page signed in as auditor: the gate after an allowed call, then case files for flagged payments](docs/screenshot.png)
-
 The page is plain HTML, CSS and JavaScript with no external requests. Fonts are
 [Archivo](https://github.com/Omnibus-Type/Archivo) and IBM Plex Mono, both under the
-[SIL Open Font License](src/ledgergate/static/fonts).
+[SIL Open Font License](src/ledgergate/static/fonts). Archivo is trimmed to the weights and widths
+the page uses.
 
 ## The problem
 
@@ -240,7 +247,10 @@ uv run pytest
 uv run ruff check . && uv run ruff format --check .
 ```
 
+`uv run python demo/build.py site` builds the static demo; GitHub Actions publishes it on each push
+to `main`.
+
 [`render.yaml`](render.yaml) and the [`Dockerfile`](Dockerfile) (non-root) are provided; the
-project has not been deployed. CI builds the image and smoke-tests the container.
+server has not been deployed (the live demo is static). CI builds the image and smoke-tests the container.
 
 MIT licensed.

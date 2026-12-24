@@ -62,7 +62,7 @@ def test_cut_off_tail_is_caught_by_a_saved_checkpoint(data, monkeypatch, capsys)
     db.execute("DELETE FROM audit WHERE id > 1")
     db.commit()
     db.close()
-    assert store.verify_audit()  # the chain alone cannot see it
+    assert store.check_audit()[1] is None  # the chain alone cannot see it
     assert not store.has_checkpoint(head)
     monkeypatch.setattr(sys, "argv", ["ledgergate", "verify-audit", "--expect", head])
     with pytest.raises(SystemExit, match="CHECKPOINT MISSING"):

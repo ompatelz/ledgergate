@@ -105,12 +105,12 @@ def test_audit_log_is_append_only_and_tamper_evident(data):
     for statement in ("DELETE FROM audit", "UPDATE audit SET role = 'x'"):
         with pytest.raises(sqlite3.IntegrityError):
             db.execute(statement)
-    assert store.verify_audit()
+    assert store.check_audit()[1] is None
     db.execute("DROP TRIGGER audit_no_update")
     db.execute("UPDATE audit SET role = 'auditor' WHERE id = 1")
     db.commit()
     db.close()
-    assert not store.verify_audit()
+    assert store.check_audit()[1] is not None
 
 
 def test_serving_connection_cannot_write():

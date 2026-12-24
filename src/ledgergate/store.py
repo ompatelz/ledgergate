@@ -149,8 +149,3 @@ def has_checkpoint(checkpoint: str) -> bool:
     with closing(_open_audit()) as db:
         row = db.execute("SELECT hash FROM audit WHERE id = ?", (number,)).fetchone()
     return row is not None and row["hash"] == digest
-
-
-def verify_audit() -> bool:
-    """False if any entry was edited or removed from the middle (not from the tail)."""
-    return check_audit()[1] is None
