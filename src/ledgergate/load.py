@@ -7,6 +7,7 @@ import csv
 import hashlib
 import json
 import unicodedata
+from collections import Counter
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -18,10 +19,35 @@ from .generate import Ledger
 PAYMENT_COLUMNS = ("counterparty", "direction", "paid_at", "amount", "invoice_ref", "account_ref")
 INVOICE_COLUMNS = ("customer", "number", "issued", "due", "amount", "paid_on")
 MAX_ROWS = 200_000
+# What a payment's id is made from. The memo is a note, not part of what was paid.
+IDENTITY = ("counterparty_id", "direction", "paid_at", "amount_cents", "invoice_ref", "account_ref")
+
+
+# Cyrillic and Greek letters that look like Latin ones, then what each looks like.
+# shortcut: not the full Unicode confusables table (nor 0/O, l/1); extend if names need it.
+_LOOKALIKES = str.maketrans(
+    "\u0430\u0435\u043e\u0440\u0441\u0443\u0445\u0456\u0458\u0455\u0501\u04bb"
+    "\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0423\u0425\u0406\u0408\u0405"
+    "\u03b1\u03b9\u03bd\u03bf\u0391\u0392\u0395\u0396\u0397\u0399\u039a\u039c\u039d\u039f\u03a1\u03a4\u03a5\u03a7",
+    "aeopcyxijsdhABEKMHOPCTYXIJSaivoABEZHIKMNOPTYX",
+)
 
 
 class CsvError(ValueError):
     pass
+
+
+def _key(name: str) -> str:
+    """What makes two spellings one party: not case, spacing or look-alike letters."""
+    squeezed = "".join(name.split())
+    folded = squeezed.translate(_LOOKALIKES)
+    # A real Cyrillic or Greek name keeps some letter without a Latin twin: leave it alone.
+    return (folded if folded.isascii() else squeezed).casefold()
+
+
+def _stable_id(*parts) -> int:
+    """An id from the record's content, so reloading a file does not renumber it (48 bits)."""
+    return int(hashlib.sha256(json.dumps(parts).encode()).hexdigest()[:12], 16)
 
 
 def _text(row: dict, column: str, limit: int, required: bool = True) -> str:
@@ -139,23 +165,24 @@ def load_csv(payments_csv: Path, invoices_csv: Path | None = None) -> str:
         raise CsvError(f"{payments_csv.name}: no rows")
     invoices = _read(invoices_csv, INVOICE_COLUMNS, (), _invoice) if invoices_csv else []
 
-    parties: dict[tuple[str, str], int] = {}
-
-    names: list[str] = []
+    parties: dict[tuple[str, str], dict] = {}
 
     def party(name: str, kind: str) -> int:
-        # Case and spacing do not make a new vendor, which would start a clean history.
-        key = ("".join(name.split()).casefold(), kind)
+        # A new spelling must not make a new vendor, which would start a clean history.
+        key = (_key(name), kind)
         if key not in parties:
-            names.append(name)  # shown as first spelled
-            parties[key] = len(names)
-        return parties[key]
+            # Shown as first spelled.
+            parties[key] = {"id": _stable_id(*key), "name": name, "kind": kind}
+        return parties[key]["id"]
 
     payments.sort(key=lambda p: p["paid_at"])
-    for number, p in enumerate(payments, 1):
-        p["id"] = number
+    seen: Counter = Counter()  # tells identical rows apart
+    for p in payments:
         kind = "vendor" if p["direction"] == "out" else "customer"
         p["counterparty_id"] = party(p.pop("name"), kind)
+        content = [p[k] for k in IDENTITY]
+        seen[tuple(content)] += 1
+        p["id"] = _stable_id(*content, seen[tuple(content)])
     for number, i in enumerate(invoices, 1):
         i["id"] = number
         i["counterparty_id"] = party(i.pop("name"), "customer")
@@ -167,14 +194,13 @@ def load_csv(payments_csv: Path, invoices_csv: Path | None = None) -> str:
         for i, row in zip(ids, rows, strict=True)
         if (hit := rule_reasons(row))
     ]
-    counterparties = [{"id": i, "name": names[i - 1], "kind": k} for (_, k), i in parties.items()]
     summary = {
         "payments": len(payments),
         "invoices": len(invoices),
         "flagged": len(flags),
         "payments_sha256": hashlib.sha256(payments_csv.read_bytes()).hexdigest(),
     }
-    ledger = Ledger(counterparties, invoices, payments, {})
+    ledger = Ledger(list(parties.values()), invoices, payments, {})
     # Logged first: if the audit log cannot be written, the ledger is not replaced.
     store.append_audit("cli", "operator", "load_csv", json.dumps(summary), "ok", [])
     path = store.data_dir() / "ledger.db"

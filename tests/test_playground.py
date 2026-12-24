@@ -37,6 +37,8 @@ def test_submit_uses_the_real_loader_rules_and_gate():
 
     # Upper case, a zero-width space and doubled spacing are still the same vendor.
     disguised = s["vendor"].upper().replace(" ", " \u200b ")
+    for latin, twin in zip("AEOIC", "\u0410\u0415\u041e\u0406\u0421", strict=True):
+        disguised = disguised.replace(latin, twin)
     result = playground.submit(
         payment(
             s,

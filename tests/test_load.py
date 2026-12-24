@@ -82,3 +82,32 @@ def test_readme_csv_examples_load(data):
     payments, invoices = re.findall(r"```csv\n(.*?)```", readme, re.S)
     load_csv(write(data, "p.csv", payments), write(data, "i.csv", invoices))
     assert service.call("viewer", "who_owes_us", {}, "t")["records"][0]["amount_outstanding"] == 950
+
+
+def test_reloading_keeps_record_ids(data):
+    def ids(text):
+        load_csv(write(data, "p.csv", text))
+        records = service.call("auditor", "search_payments", {"limit": 100}, "t")["records"]
+        return {(r["invoice_ref"], r["payment_id"]) for r in records}
+
+    before = ids(PAYMENTS)
+    # An earlier row added and a memo edited: every old record keeps its id.
+    after = ids(PAYMENTS.replace(",hello", ",changed") + "Initech,out,2025-01-01,5,I-1,a,\n")
+    assert before < after and len(after) == len(before) + 1
+    # Identical rows are still two records.
+    assert len(ids(PAYMENTS + "Acme,out,2025-03-03,100.00,A-1,acct-1,\n")) == len(before) + 1
+
+
+@pytest.mark.parametrize("disguised", ["\u0410cme", "Acm\u0435", "\u0391CM\u0395"])
+def test_lookalike_letters_are_the_same_vendor(data, disguised):
+    load_csv(write(data, "p.csv", PAYMENTS + f"{disguised},out,2025-03-31,100,A-5,evil,\n"))
+    history = service.call("auditor", "bank_change_history", {"vendor": "Acme"}, "t")["records"]
+    assert [r["account_ref"] for r in history] == ["acct-1", "acct-2", "evil"]
+
+
+def test_genuine_non_latin_names_are_not_folded(data):
+    # Cyrillic with letters that have no Latin twin stays itself.
+    rows = "\u043c\u0438\u0440,out,2025-03-31,100,M-1,a,\nMup,out,2025-03-31,100,M-2,b,\n"
+    load_csv(write(data, "p.csv", PAYMENTS + rows))
+    found = service.call("clerk", "search_payments", {"limit": 100}, "t")["records"]
+    assert {"\u043c\u0438\u0440", "Mup"} <= {r["counterparty"] for r in found}

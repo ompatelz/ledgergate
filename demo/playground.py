@@ -82,14 +82,19 @@ def submit(fields: dict) -> dict:
     except load.CsvError as error:
         # The message names a line of the temporary file; the reason is what matters here.
         return {"accepted": False, "why": str(error).split(": ", 1)[-1], **audit()}
-    # The loader numbers payments by time, keeping file order for ties: ours is the last of those.
-    paid_at = load._moment(payment)
+    # Ids come from content, so work ours out as the loader did: the last of any identical rows.
+    mine = load._payment(payment)
+    mine["counterparty_id"] = load._stable_id(load._key(mine.pop("name")), "vendor")
+    content = [mine[k] for k in load.IDENTITY]
+    where = " AND ".join(f"{k} = ?" for k in load.IDENTITY)
+    copies = _query(f"SELECT COUNT(*) FROM payment WHERE {where}", *content)[0][0]
+    paid_at = mine["paid_at"]
     new = _query(
         """SELECT p.*, c.name, f.reasons FROM payment p
            JOIN counterparty c ON c.id = p.counterparty_id
            LEFT JOIN flag f ON f.payment_id = p.id
-           WHERE p.paid_at = ? ORDER BY p.id DESC LIMIT 1""",
-        paid_at,
+           WHERE p.id = ?""",
+        load._stable_id(*content, copies),
     )[0]
     amount = new["amount_cents"] / 100
     search = {
@@ -101,8 +106,10 @@ def submit(fields: dict) -> dict:
         "limit": 100,
     }
     prior = _query(
-        "SELECT COUNT(*) FROM payment WHERE counterparty_id = ? AND id < ? AND direction = 'out'",
+        """SELECT COUNT(*) FROM payment WHERE counterparty_id = ? AND direction = 'out'
+           AND paid_at <= ? AND id != ?""",
         new["counterparty_id"],
+        paid_at,
         new["id"],
     )[0][0]
     return {
