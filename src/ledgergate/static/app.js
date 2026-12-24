@@ -14,8 +14,8 @@ const DEFAULTS = {
 };
 const REASONS = {
   duplicate: "Same invoice reference, or same amount within 7 days",
-  bank_change: "First payment to this bank account",
-  unusual_amount: "Over 3 times the vendor's usual amount",
+  bank_change: "First payment to this account, or a changed account first paid in the last 30 days",
+  unusual_amount: "Over 3 times the vendor's usual or earliest amounts",
   unusual_time: "Weekend, or outside 07:00 to 19:00",
 };
 

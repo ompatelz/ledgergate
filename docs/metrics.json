@@ -20,20 +20,20 @@
   "validation_f1": {
     "isolation_forest": 0.527,
     "random_forest": 0.931,
-    "rules": 0.575,
-    "rules_or_random_forest": 0.575
+    "rules": 0.531,
+    "rules_or_random_forest": 0.531
   },
   "detectors": {
     "rules": {
-      "precision": 0.376,
-      "recall": 0.922,
-      "f1": 0.534,
-      "f1_min": 0.495,
-      "f1_max": 0.56,
+      "precision": 0.35,
+      "recall": 0.929,
+      "f1": 0.507,
+      "f1_min": 0.437,
+      "f1_max": 0.55,
       "recall_by_kind": {
         "duplicate": 0.926,
         "bank_change": 1.0,
-        "unusual_amount": 0.758,
+        "unusual_amount": 0.788,
         "unusual_time": 1.0
       }
     },
@@ -64,15 +64,15 @@
       }
     },
     "rules_or_random_forest": {
-      "precision": 0.376,
-      "recall": 0.922,
-      "f1": 0.534,
-      "f1_min": 0.495,
-      "f1_max": 0.56,
+      "precision": 0.35,
+      "recall": 0.929,
+      "f1": 0.507,
+      "f1_min": 0.437,
+      "f1_max": 0.55,
       "recall_by_kind": {
         "duplicate": 0.926,
         "bank_change": 1.0,
-        "unusual_amount": 0.758,
+        "unusual_amount": 0.788,
         "unusual_time": 1.0
       }
     }

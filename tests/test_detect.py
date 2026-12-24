@@ -45,3 +45,23 @@ def test_generator_is_seeded_and_variants_differ():
     ledger = generate(5, "holdout")
     assert set(ledger.labels.values()) == set(KINDS)
     assert all(p["account_ref"].startswith("SYNTH-ACCT-") for p in ledger.payments)
+
+
+def test_the_second_payment_to_a_changed_account_is_still_flagged():
+    new = "SYNTH-ACCT-2"
+    first = payment(4, 20, 1000, account=new)
+    assert reasons(*BASE, first, payment(5, 27, 1200, account=new)) == ["bank_change"]
+    later = {**payment(6, 1, 1300, account=new), "paid_at": "2025-04-21T10:00"}
+    assert reasons(*BASE, first, later) == []
+    # The vendor's first account is not "changed", however young the history.
+    assert reasons(payment(1, 3, 1000), payment(2, 10, 1100)) == []
+
+
+def test_small_raises_are_flagged_once_far_above_the_first_payments():
+    history = [payment(i, i, 1000) for i in range(3, 8)]
+    for n, cents in enumerate((1400, 1900, 2600), 10):
+        history.append(payment(n, n, cents))
+        assert "unusual_amount" not in rule_reasons(features(history)[1][-1])
+    # 3.5x the first payments, but only 2x the median of the last few.
+    history += [payment(n, n, 2600) for n in (17, 18, 19, 20, 21)]
+    assert "unusual_amount" in reasons(*history, payment(24, 24, 3500))

@@ -30,7 +30,11 @@ FEATURES = (
     "weekend",
     "hour",
     "hour_deviation",
+    # Used by the rules only, so the models keep the columns above.
+    "new_account_age",
+    "log_first_ratio",
 )
+MODEL_FEATURES = FEATURES.index("new_account_age")
 
 
 def _norm_ref(ref: str) -> str:
@@ -42,7 +46,7 @@ def features(payments: list[dict]) -> tuple[list[int], np.ndarray]:
     """One row per outgoing payment, computed only from that vendor's earlier payments."""
     history: dict[int, list[tuple[datetime, int, str, str]]] = {}
     ids, rows = [], []
-    for p in sorted(payments, key=lambda p: (p["paid_at"], p["id"])):
+    for p in sorted(payments, key=lambda p: p["paid_at"]):
         if p["direction"] != "out":
             continue
         when, cents = datetime.fromisoformat(p["paid_at"]), p["amount_cents"]
@@ -57,6 +61,12 @@ def features(payments: list[dict]) -> tuple[list[int], np.ndarray]:
         uses = sum(a == account for _, _, a, _ in prior)
         usual_hour = median(t.hour for t, _, _, _ in prior) if prior else when.hour
         diff = math.log(max(cents, 1)) - centre
+        # Days since a later account (not the vendor's first) was first paid; 365 if neither.
+        age = 365
+        if prior and account != prior[0][2]:
+            age = max(((when - t).days for t, _, a, _ in prior if a == account), default=0)
+        # Small raises drag the all-time median up with them; the first payments stay put.
+        first = median(logs[:5])
         ids.append(p["id"])
         rows.append(
             (
@@ -71,6 +81,8 @@ def features(payments: list[dict]) -> tuple[list[int], np.ndarray]:
                 float(when.weekday() >= 5),
                 when.hour,
                 abs(when.hour - usual_hour),
+                age,
+                math.log(max(cents, 1)) - first,
             )
         )
         prior.append((when, cents, account, ref))
@@ -85,8 +97,10 @@ def rule_reasons(row: np.ndarray) -> list[str]:
         bool(f["ref_seen"])
         or f["days_same_amount"] <= 0
         or (f["days_same_amount"] <= 7 and f["same_amount_count"] < 3),
-        bool(f["new_account"]),
-        f["n_prior"] >= 3 and f["log_ratio"] > math.log(3),
+        # A second payment to a new account is as suspect as the first.
+        bool(f["new_account"]) or f["new_account_age"] < 30,
+        # shortcut: a vendor that really grew 3x stays flagged; use a moving baseline if that bites.
+        f["n_prior"] >= 3 and max(f["log_ratio"], f["log_first_ratio"]) > math.log(3),
         bool(f["weekend"]) or f["hour"] < 7 or f["hour"] >= 19,
     )
     return [kind for kind, hit in zip(KINDS, hits, strict=True) if hit]
@@ -115,7 +129,7 @@ class Detector:
         from sklearn.ensemble import IsolationForest, RandomForestClassifier
 
         train = [_labelled(generate(s, "train")) for s in TRAIN_SEEDS]
-        x = np.vstack([t[1] for t in train])
+        x = np.vstack([t[1] for t in train])[:, :MODEL_FEATURES]
         y = np.concatenate([t[2] for t in train])
         self.iforest = IsolationForest(n_estimators=200, random_state=0).fit(x)
         self.forest = RandomForestClassifier(
@@ -130,6 +144,7 @@ class Detector:
         self.best_on_validation = max(self.NAMES, key=validation.__getitem__)
 
     def _model_scores(self, x: np.ndarray) -> dict[str, np.ndarray]:
+        x = x[:, :MODEL_FEATURES]
         return {
             "isolation_forest": -self.iforest.score_samples(x),
             "random_forest": self.forest.predict_proba(x)[:, 1],
