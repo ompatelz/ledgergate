@@ -118,3 +118,16 @@ def test_serving_connection_cannot_write():
     with pytest.raises(sqlite3.OperationalError):
         db.execute("DELETE FROM payment")
     db.close()
+
+
+def test_failed_queries_are_logged(data):
+    (data / "ledger.db").unlink()
+    with pytest.raises(RuntimeError):
+        service.call("viewer", "who_owes_us", {}, "test")
+    assert store.read_audit(1)[0]["outcome"] == "error"
+
+
+def test_long_arguments_are_logged_in_full():
+    args = {"counterparty": "é" * 80, "date_from": "2025-01-01", "date_to": "2025-02-01"}
+    service.call("clerk", "search_payments", args, "test")
+    assert json.loads(store.read_audit(1)[0]["args"]) == args

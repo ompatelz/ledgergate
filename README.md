@@ -149,11 +149,13 @@ uv run ledgergate evaluate
 | Prompt injection in ledger text | Treated as untrusted data: returned in `untrusted_*` fields with a warning, control characters stripped, length capped, rendered with `textContent` | **Labels do not stop a model from obeying text.** The real limit is that tools are read-only and role-capped. Other tools connected to the same assistant could be abused or used to send data out |
 | Injection via arguments | Typed validation, unknown fields rejected, bound SQL parameters, ledger opened read-only | |
 | Unauthenticated web access | Bearer token per role, constant-time comparison, short or unset tokens disabled, body size limit, CSP | No rate limiting, expiry, rotation or per-user identity; use TLS in front |
-| Hiding what was read | Each attempt (ok, denied, invalid) is logged before data is returned; if logging fails nothing is returned. Triggers block update/delete; a hash chain exposes edits | Anyone who can write the file can drop triggers and rebuild the chain or cut off the tail. Ship logs elsewhere for real assurance |
+| Hiding what was read | Each call that reaches the gate (ok, denied, invalid, error) is logged before data is returned; if logging fails nothing is returned. Triggers block update/delete; a hash chain exposes edits | Anyone who can write the file can drop triggers and rebuild the chain or cut off the tail. Ship logs elsewhere for real assurance |
 
-Also not logged: failed web authentication, request bodies that are not a JSON object, and MCP calls to tools the role was never offered
-(the SDK rejects them as unknown before they reach the gate). The demo ledger includes one hostile
-memo on purpose.
+Also not logged: failed web authentication; web request bodies that are too large or not a JSON
+object; and MCP calls the SDK rejects before they reach the gate (tools the role was never offered,
+wrongly typed arguments). Over MCP, unknown argument names are dropped by the SDK rather than
+rejected, so they never reach a query or the log. The demo ledger includes one hostile memo on
+purpose.
 
 ## Limitations
 

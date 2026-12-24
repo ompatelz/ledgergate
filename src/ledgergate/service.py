@@ -168,7 +168,7 @@ TOOLS = {
 
 def call(role: str, tool: str, args: dict, channel: str) -> dict:
     """Run one tool as ``role``. Every attempt is audited; nothing is returned if that fails."""
-    raw = json.dumps(args, default=str)[:500]
+    raw = json.dumps(args, default=str)[:2000]  # fits every valid call
     name = re.sub(r"[^A-Za-z0-9_]", "?", tool)[:64]
     if tool not in ROLE_TOOLS.get(role, ()) or tool not in TOOLS:
         store.append_audit(channel, role, name, raw, "denied", [])
@@ -180,7 +180,11 @@ def call(role: str, tool: str, args: dict, channel: str) -> dict:
         store.append_audit(channel, role, name, raw, "invalid", [])
         problems = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in error.errors())
         raise ValueError(f"invalid arguments: {problems}") from None
-    with closing(store.open_ledger()) as db:
-        records, ids = handler(db, role, parsed)
+    try:
+        with closing(store.open_ledger()) as db:
+            records, ids = handler(db, role, parsed)
+    except Exception:
+        store.append_audit(channel, role, name, raw, "error", [])
+        raise
     store.append_audit(channel, role, name, raw, "ok", ids)
     return {"note": UNTRUSTED_NOTE, "count": len(records), "records": records}
