@@ -130,7 +130,7 @@ function drawOutcome(r) {
   out.append(el("h3", "", "2. Does anything look odd? (detect.py)"));
   if (!r.reasons.length) out.append(verdict("allow", "Not flagged. That is not proof it is genuine: only four simple patterns are checked."));
   for (const reason of r.reasons) out.append(verdict("warn", `Flagged, ${reason.replaceAll("_", " ")}: ${REASONS[reason]}.`));
-  out.append(el("h3", "", `3. What may a ${r.role} read? (service.py)`));
+  out.append(el("h3", "", `3. What may the ${r.role} role read? (service.py)`));
   for (const g of r.gate) {
     if (!g.allowed) out.append(verdict("deny", `${g.tool} refused: ${g.why}.`));
     else if (g.record) out.append(verdict("allow", `${g.tool} allowed. This is what the ${r.role} gets back:`, g.record));
