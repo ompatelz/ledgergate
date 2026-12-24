@@ -188,3 +188,13 @@ def call(role: str, tool: str, args: dict, channel: str) -> dict:
         raise
     store.append_audit(channel, role, name, raw, "ok", ids)
     return {"note": UNTRUSTED_NOTE, "count": len(records), "records": records}
+
+
+def verify_audit_chain(role: str, channel: str) -> dict:
+    """Check the hash chain, for roles that may read the log. The check is itself audited."""
+    if "read_audit_log" not in ROLE_TOOLS.get(role, ()):
+        store.append_audit(channel, role, "verify_audit_chain", "{}", "denied", [])
+        raise Denied(f"role '{role}' may not verify the audit log")
+    entries, broken = store.check_audit()
+    store.append_audit(channel, role, "verify_audit_chain", "{}", "ok", [])
+    return {"intact": broken is None, "entries": entries, "first_broken_id": broken}

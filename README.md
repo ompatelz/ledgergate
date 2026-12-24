@@ -5,10 +5,11 @@
 [![CI](https://github.com/ompatelz/ledgergate/actions/workflows/ci.yml/badge.svg)](https://github.com/ompatelz/ledgergate/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-![Demo: a viewer is refused, an auditor reviews flagged payments, an MCP client calls a tool, and the audit log records it all](docs/demo.gif)
+![Demo: the gate allows one call and refuses another, an MCP client calls a tool, an auditor reviews case files, and chain verification catches an edited audit entry](docs/demo.gif)
 
-[Watch the 65-second demo as MP4](docs/demo.mp4). It records the app running locally. The MCP call is
-made by the official Python SDK client; no AI model is in the recording.
+[Watch the demo as MP4](docs/demo.mp4). It records the app running locally. The MCP call is made
+by the official Python SDK client, and no AI model is in the recording. The tampering at the end is
+a script editing the audit database directly.
 
 **All data is synthetic**, produced by a seeded generator. There are no real companies, people or
 bank numbers in this project (account references look like `SYNTH-ACCT-123456`).
@@ -28,7 +29,11 @@ bank numbers in this project (account references look like `SYNTH-ACCT-123456`).
 - Append-only, hash-chained audit log; data is not returned if logging fails
 - Ledger text treated as untrusted; [limits are written down](#threat-model)
 
-![The web page signed in as auditor: flagged payments, tool runner and audit log](docs/screenshot.png)
+![The web page signed in as auditor: the gate after an allowed call, then case files for flagged payments](docs/screenshot.png)
+
+The page is plain HTML, CSS and JavaScript with no external requests. Fonts are
+[Archivo](https://github.com/Omnibus-Type/Archivo) and IBM Plex Mono, both under the
+[SIL Open Font License](src/ledgergate/static/fonts).
 
 ## The problem
 
@@ -63,6 +68,9 @@ loads no model and unpickles nothing.
 | `suspicious_payments`: flagged payments with reasons | | | yes |
 | `bank_change_history`: accounts a vendor was paid to | | | yes |
 | `read_audit_log` (web and CLI only, not MCP) | | | yes |
+
+The web page can also verify the audit hash chain (`POST /api/audit/verify`, auditor only; the
+check is itself logged).
 
 ## Quickstart
 

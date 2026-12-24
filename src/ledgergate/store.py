@@ -105,19 +105,27 @@ def append_audit(
 def read_audit(limit: int) -> list[dict]:
     with closing(_open_audit()) as db:
         rows = db.execute(
-            "SELECT id,at,channel,role,tool,args,outcome,record_ids FROM audit"
+            "SELECT id,at,channel,role,tool,args,outcome,record_ids,prev_hash,hash FROM audit"
             " ORDER BY id DESC LIMIT ?",
             (limit,),
         )
         return [dict(r) for r in rows]
 
 
-def verify_audit() -> bool:
-    """False if any entry was edited or removed from the middle (not from the tail)."""
-    prev = ""
+def check_audit() -> tuple[int, int | None]:
+    """(entries, id of the first broken one). Misses a cut-off tail or a fully rebuilt chain."""
+    prev, count, broken = "", 0, None
     with closing(_open_audit()) as db:
         for row in db.execute("SELECT * FROM audit ORDER BY id"):
-            if row["prev_hash"] != prev or row["hash"] != _digest(prev, [row[f] for f in FIELDS]):
-                return False
+            count += 1
+            if broken is None and (
+                row["prev_hash"] != prev or row["hash"] != _digest(prev, [row[f] for f in FIELDS])
+            ):
+                broken = row["id"]
             prev = row["hash"]
-    return True
+    return count, broken
+
+
+def verify_audit() -> bool:
+    """False if any entry was edited or removed from the middle (not from the tail)."""
+    return check_audit()[1] is None

@@ -1,6 +1,9 @@
 import asyncio
+import json
 import os
+import sqlite3
 import sys
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -50,6 +53,46 @@ def test_web_limits_body_and_sets_headers(web):
     page = web.get("/")
     assert page.status_code == 200
     assert "default-src 'self'" in page.headers["content-security-policy"]
+
+
+def test_audit_verify_endpoint_respects_roles_and_finds_tampering(web, data):
+    url = "/api/audit/verify"
+    assert web.post(url).status_code == 401
+    for role in ("viewer", "clerk"):
+        response = web.post(url, headers=bearer(role))
+        assert response.status_code == 403 and "intact" not in response.json()
+    assert [e["outcome"] for e in store.read_audit(5)] == ["denied"] * 2
+    ok = web.post(url, headers=bearer("auditor")).json()
+    assert ok == {"intact": True, "entries": 2, "first_broken_id": None}
+    db = sqlite3.connect(data / "audit.db")
+    db.execute("DROP TRIGGER audit_no_update")
+    db.execute("UPDATE audit SET role = 'auditor' WHERE id = 1")
+    db.commit()
+    db.close()
+    broken = web.post(url, headers=bearer("auditor")).json()
+    assert (broken["intact"], broken["first_broken_id"]) == (False, 1)
+    assert store.read_audit(1)[0]["tool"] == "verify_audit_chain"
+
+
+def test_static_assets_are_served_locally_with_csp(web):
+    for path in ("/app.js", "/style.css", "/favicon.svg", "/fonts/archivo-latin-wdth-normal.woff2"):
+        response = web.get(path)
+        assert response.status_code == 200
+        assert "default-src 'self'" in response.headers["content-security-policy"]
+    assert "://" not in web.get("/style.css").text
+    assert web.get("/fonts/../web.py").status_code == 404
+
+
+def test_page_detector_figures_match_the_measured_metrics(web):
+    metrics = json.loads((Path(__file__).parents[1] / "docs/metrics.json").read_text("utf-8"))
+    page = web.get("/").text
+    for name, m in metrics["detectors"].items():
+        cells = "".join(f"<td>{m[k]:.3f}</td>" for k in ("precision", "recall", "f1"))
+        assert f'data-detector="{name}">' in page
+        row = page.split(f'data-detector="{name}">')[1].split("</tr>")[0]
+        assert cells in row
+    assert f"{metrics['holdout_outgoing_payments']:,}" in page
+    assert str(metrics["holdout_anomalies"]) in page
 
 
 def test_mcp_exposes_only_the_roles_tools():

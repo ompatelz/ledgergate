@@ -7,6 +7,7 @@ from typing import Annotated
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from . import service
 
@@ -62,6 +63,14 @@ def style() -> FileResponse:
     return FileResponse(STATIC / "style.css")
 
 
+@app.get("/favicon.svg")
+def favicon() -> FileResponse:
+    return FileResponse(STATIC / "favicon.svg")
+
+
+app.mount("/fonts", StaticFiles(directory=STATIC / "fonts"))
+
+
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok"}
@@ -82,3 +91,11 @@ def run_tool(
         raise HTTPException(403, str(error)) from None
     except ValueError as error:
         raise HTTPException(422, str(error)) from None
+
+
+@app.post("/api/audit/verify")
+def verify_audit(role: Annotated[str, Depends(current_role)]) -> dict:
+    try:
+        return service.verify_audit_chain(role, "web")
+    except service.Denied as error:
+        raise HTTPException(403, str(error)) from None
