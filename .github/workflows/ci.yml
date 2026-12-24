@@ -1,0 +1,36 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+      - run: uv run ledgergate setup
+      - run: uv run ledgergate evaluate --out /tmp/metrics.json
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t ledgergate .
+      - name: Smoke test the container
+        run: |
+          token=$(openssl rand -hex 24)
+          docker run -d --name lg -p 8000:8000 -e LEDGERGATE_TOKEN_AUDITOR="$token" ledgergate
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8000/health
+          curl -sf -X POST http://localhost:8000/api/tools/suspicious_payments \
+            -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+            -d '{"limit": 1}'
+          test "$(docker exec lg id -u)" != "0"

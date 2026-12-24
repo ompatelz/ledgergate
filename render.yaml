@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: ledgergate
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: LEDGERGATE_TOKEN_VIEWER
+        generateValue: true
+      - key: LEDGERGATE_TOKEN_CLERK
+        generateValue: true
+      - key: LEDGERGATE_TOKEN_AUDITOR
+        generateValue: true
