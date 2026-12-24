@@ -9,7 +9,8 @@
 <body>
   <header>
     <h1>LedgerGate</h1>
-    <p>Synthetic data only. Every read below is written to the audit log.</p>
+    <p>Read-only, role-limited access to company accounts. Every read below is written to the audit log.</p>
+    <span class="badge">Synthetic data only</span>
   </header>
   <main>
     <form id="login">
@@ -21,6 +22,7 @@
 
     <section id="flagged-section" hidden>
       <h2>Flagged payments</h2>
+      <p class="hint">For a person to check. Newest first.</p>
       <div class="scroll" id="flagged"></div>
     </section>
 
@@ -38,6 +40,7 @@
 
     <section id="audit-section" hidden>
       <h2>Audit log</h2>
+      <p class="hint">Append-only and hash-chained. Refused attempts are recorded too.</p>
       <button id="refresh" type="button">Refresh</button>
       <div class="scroll" id="audit"></div>
     </section>

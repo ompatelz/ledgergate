@@ -34,7 +34,21 @@ function table(target, records) {
     const row = body.insertRow();
     for (const name of columns) {
       const value = record[name];
-      row.insertCell().textContent = Array.isArray(value) ? value.join(", ") : value;
+      const cell = row.insertCell();
+      cell.className = name;
+      if (name === "reasons" || name === "outcome") {
+        for (const item of [].concat(value)) {
+          const chip = document.createElement("span");
+          chip.className = name === "outcome" ? `chip ${item}` : "chip";
+          chip.textContent = item.replaceAll("_", " ");
+          cell.append(chip);
+        }
+      } else if (name === "amount" || name === "amount_outstanding") {
+        cell.textContent = value.toLocaleString("en-US", { minimumFractionDigits: 2 });
+      } else {
+        cell.textContent = Array.isArray(value) ? value.join(", ") : value;
+        if (name === "record_ids") cell.title = cell.textContent;
+      }
     }
   }
   target.append(el);

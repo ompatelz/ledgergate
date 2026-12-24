@@ -1,14 +1,32 @@
 # LedgerGate
 
-[![CI](https://github.com/ompatelz/ledgergate/actions/workflows/ci.yml/badge.svg)](https://github.com/ompatelz/ledgergate/actions/workflows/ci.yml)
+**Let an AI assistant answer questions about a company's accounts without handing it the database.**
 
-A gateway that lets an AI assistant answer questions about a small company's accounts without
-handing it the database. The assistant gets a few read-only, parameterised
-[MCP](https://modelcontextprotocol.io) tools, limited by role, and every read is written to an
-append-only audit log. A payment anomaly detector flags payments for a human to check.
+[![CI](https://github.com/ompatelz/ledgergate/actions/workflows/ci.yml/badge.svg)](https://github.com/ompatelz/ledgergate/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+![Demo: a viewer is refused, an auditor reviews flagged payments, an MCP client calls a tool, and the audit log records it all](docs/demo.gif)
+
+[Watch the 65-second demo as MP4](docs/demo.mp4). It records the app running locally. The MCP call is
+made by the official Python SDK client; no AI model is in the recording.
 
 **All data is synthetic**, produced by a seeded generator. There are no real companies, people or
 bank numbers in this project (account references look like `SYNTH-ACCT-123456`).
+
+## Highlights
+
+**Features**
+
+- A few read-only, parameterised [MCP](https://modelcontextprotocol.io) tools, plus a web page and CLI
+- A payment anomaly detector that flags payments, with reasons, for a human to check
+- Measured against a rules baseline on shifted holdout data, which **no ML model beat**
+  ([results](#anomaly-detection))
+
+**Security**
+
+- Default-deny roles (`viewer`, `clerk`, `auditor`), no free-form SQL tool
+- Append-only, hash-chained audit log; data is not returned if logging fails
+- Ledger text treated as untrusted; [limits are written down](#threat-model)
 
 ![The web page signed in as auditor: flagged payments, tool runner and audit log](docs/screenshot.png)
 
