@@ -174,6 +174,7 @@ def test_static_demo_is_recorded_from_the_real_gate(tmp_path, monkeypatch, ledge
     assert answers["auditor"]["api/audit/verify"][1]["intact"]
     page = (tmp_path / "site/index.html").read_text("utf-8")
     assert "Content-Security-Policy" in page and "Static demo with recorded responses" in page
+    assert (tmp_path / "site/demo.mp4").exists() and (tmp_path / "site/video.vtt").exists()
     assert not re.search(
         r'(?:href|src)="/|url\(/', page + (tmp_path / "site/style.css").read_text()
     )

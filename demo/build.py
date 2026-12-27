@@ -23,19 +23,21 @@ HERE = Path(__file__).parent
 MODULES = ("__init__", "generate", "store", "service", "detect", "load")
 REPO = "https://github.com/ompatelz/ledgergate"
 CSP = "default-src 'self'; base-uri 'none'; form-action 'none'"
-BANNER = f"""<p class="demo-banner"><strong>Static demo with recorded responses.</strong>
-  A build ran the real server on synthetic data and saved what it answered to each role. Your
-  clicks are not sent anywhere or added to the log. Real enforcement happens in the server:
-  <a href="{REPO}/blob/main/src/ledgergate/service.py">read the gate's code</a>.
-  <a href="playground.html">Or run that code live on a payment you make up</a>.</p>"""
+BANNER = """<aside class="demo-banner" aria-label="About this demo">
+  <strong>Static demo with recorded responses.</strong> Made-up data; nothing you click
+  is sent.</aside>"""
 ROLES = f"""<div id="roles" class="row" role="group" aria-label="Try the demo as">
-  <button type="button" data-role="viewer">Try as viewer</button>
-  <button type="button" data-role="clerk">Try as clerk</button>
-  <button type="button" data-role="auditor">Try as auditor</button>
+  <button type="button" data-role="auditor">Show me flagged payments (auditor)</button>
+  <button type="button" class="ghost" data-role="clerk">As a clerk (sees less)</button>
+  <button type="button" class="ghost" data-role="viewer">As a viewer (sees least)</button>
 </div>
 <p><a class="own" href="playground.html">Make up your own payment (live, in your browser)</a></p>
+<p><a class="own" href="video.html">Watch the 2-minute video (no sound, captioned)</a></p>
 <p><a class="own" href="{REPO}/blob/main/docs/ai-session.md">Read what a real AI model answered
   through it, as auditor and as clerk</a></p>
+<p class="hint">A build ran the real server on synthetic data and saved what it answered to each
+  role. Your clicks are not added to any log. Real enforcement happens in the server:
+  <a href="{REPO}/blob/main/src/ledgergate/service.py">read the gate's code</a>.</p>
 """
 
 
@@ -118,6 +120,9 @@ def build(out: Path) -> None:
     shutil.copy(HERE / "playground.py", out / "py")
     for name in ("demo.js", "demo.css", "playground.html", "playground.js", "playground.css"):
         shutil.copy(HERE / name, out / name)
+    for name in ("video.html", "video.vtt", "poster.jpg"):
+        shutil.copy(HERE / name, out / name)
+    shutil.copy(HERE.parent / "docs/demo.mp4", out / "demo.mp4")
     (out / "demo.json").write_text(json.dumps(answers, separators=(",", ":")), encoding="utf-8")
     print(f"static demo -> {out}")
 

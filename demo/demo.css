@@ -1,8 +1,11 @@
-.demo-banner { margin: 0; padding: .6rem 1.25rem; background: var(--brass); color: var(--ink); text-align: center; font-size: .9rem; }
-.demo-banner a { color: inherit; font-weight: 700; }
-.demo-banner :focus-visible { outline-color: var(--ink); }
+.demo-banner { padding: .5rem 1rem; background: var(--brass); color: var(--ink); text-align: center; font-size: .9rem; }
 #roles { margin-top: 1.5rem; }
 /* Arguments cannot be edited here: only the calls behind the tool buttons were recorded. */
 #try { display: none !important; }
-.own { color: var(--brass); font-weight: 700; }
-#roles + p { margin-top: .9rem; }
+.own, #roles ~ .hint a { color: var(--brass); font-weight: 700; }
+.own { display: inline-block; padding-block: .65rem; }
+#roles + p { margin-top: .6rem; }
+#roles ~ p { margin-bottom: 0; }
+#roles ~ .hint { margin-block: .6rem .8rem; }
+/* The pitch column is taller here than on the server: keep the gate level with the headline. */
+.vault { align-items: start; }
