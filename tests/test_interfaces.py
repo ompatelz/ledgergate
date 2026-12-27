@@ -162,9 +162,9 @@ def test_mcp_server_works_over_stdio(data):
     assert result.structured_content["count"] == 1
 
 
-def test_readme_mcp_snippet_starts_with_the_official_client(data):
+def test_documented_mcp_snippet_starts_with_the_official_client(data):
     root = Path(__file__).parents[1]
-    readme = (root / "README.md").read_text("utf-8")
+    readme = (root / "docs/usage.md").read_text("utf-8")
     server = json.loads(readme.split("```json\n")[1].split("```")[0])["mcpServers"]["ledgergate"]
     args = [str(root) if a == "/absolute/path/to/ledgergate" else a for a in server["args"]]
 

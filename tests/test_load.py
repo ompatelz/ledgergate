@@ -74,8 +74,8 @@ def test_loaded_account_refs_are_cleaned(data):
     assert [r["account_ref"] for r in history["records"]] == ["acct-1", "acct-2"]
 
 
-def test_readme_csv_examples_load(data):
-    readme = (Path(__file__).parents[1] / "README.md").read_text("utf-8")
+def test_documented_csv_examples_load(data):
+    readme = (Path(__file__).parents[1] / "docs/usage.md").read_text("utf-8")
     payments, invoices = re.findall(r"```csv\n(.*?)```", readme, re.S)
     load_csv(write(data, "p.csv", payments), write(data, "i.csv", invoices))
     assert service.call("viewer", "who_owes_us", {}, "t")["records"][0]["amount_outstanding"] == 950

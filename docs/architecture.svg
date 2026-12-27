@@ -20,7 +20,7 @@
 <rect x="700" y="200" width="140" height="56" rx="6" fill="#13253d" stroke="#2c4466" stroke-width="2"/>
 <text x="770.0" y="224.0" text-anchor="middle" fill="#e8edf3" font-weight="700">audit.db</text><text x="770.0" y="243.0" text-anchor="middle" fill="#9fb0c6" font-size="12">append-only, hashed</text>
 <rect x="490" y="300" width="150" height="56" rx="6" fill="#13253d" stroke="#2c4466" stroke-width="2"/>
-<text x="565.0" y="324.0" text-anchor="middle" fill="#e8edf3" font-weight="700">setup / load</text><text x="565.0" y="343.0" text-anchor="middle" fill="#9fb0c6" font-size="12">generate or CSV, score</text>
+<text x="565.0" y="324.0" text-anchor="middle" fill="#e8edf3" font-weight="700">setup / load</text><text x="565.0" y="343.0" text-anchor="middle" fill="#9fb0c6" font-size="12">generate or CSV, flag</text>
 <path d="M150 58H248" fill="none" stroke="#9fb0c6" stroke-width="1.5" marker-end="url(#a)"/>
 <text x="199" y="50" text-anchor="middle" fill="#9fb0c6" font-size="12">stdio</text>
 <path d="M150 158H248" fill="none" stroke="#9fb0c6" stroke-width="1.5" marker-end="url(#a)"/>
