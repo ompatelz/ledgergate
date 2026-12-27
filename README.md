@@ -11,7 +11,7 @@ one run, synthetic data):
 
 - **As auditor**, the four payments it said to check first were all anomalies planted in the data:
   three went to a bank account the vendor had never been paid on before or since, one was a duplicate.
-- **As clerk**, with no flags and no account references, the same model named seven payments to check.
+- **As clerk**, with no flags and no account references, the same model named eight payments to check.
   Only one was planted.
 
 Pick a role and press a tool: the main page replays answers recorded from the real server.
