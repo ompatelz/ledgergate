@@ -1,73 +1,31 @@
 WEBVTT
 
-00:00:01.320 --> 00:00:02.680
-LedgerGate: a gate between an AI assistant and company accounts. All data is synthetic.
+00:00:00.000 --> 00:00:03.506
+LedgerGate: a gate between an AI assistant and company accounts. Synthetic data; recorded server answers.
 
-00:00:02.680 --> 00:00:06.200
-Sign in as a viewer. Dashed tools are outside this role.
+00:00:03.509 --> 00:00:08.500
+A viewer may see who owes money.
 
-00:00:06.200 --> 00:00:10.880
-Allowed: the viewer asks who owes money. A fixed, read-only query answers.
+00:00:08.502 --> 00:00:13.240
+The same viewer asks for flagged payments. The gate refuses.
 
-00:00:10.880 --> 00:00:16.880
-Denied: the same viewer asks for flagged payments. The server refuses and logs it.
+00:00:13.242 --> 00:00:20.493
+An auditor gets them, with the rule that matched. Flags are examples to check, not proof.
 
-00:00:16.880 --> 00:00:26.560
-Over MCP, using the official Python SDK client. No AI model is in this recording.
+00:00:20.495 --> 00:00:26.212
+Every call, allowed or refused, is in a hash-chained audit log.
 
-00:00:26.560 --> 00:00:33.040
-The auditor opens the case files: flagged payments with reasons, for a person to check.
+00:00:26.214 --> 00:00:29.720
+The playground runs the same Python files live in the browser.
 
-00:00:33.040 --> 00:00:37.240
-Every call is in a hash chain: web and MCP, allowed and refused.
+00:00:29.722 --> 00:00:38.063
+A new account and 10x the usual amount: accepted and flagged. A clerk is refused the flagged list.
 
-00:00:37.240 --> 00:00:40.200
-Verify the chain.
+00:00:38.065 --> 00:00:44.099
+Now rewrite a log entry, as someone with access to the file could.
 
-00:00:40.200 --> 00:00:45.160
-Now a script with file access drops the trigger and rewrites refused entry #2 as ok.
+00:00:44.101 --> 00:00:49.831
+Verifying the chain points at the changed entry.
 
-00:00:45.160 --> 00:00:50.480
-The next verification points at entry #2.
-
-00:00:50.480 --> 00:00:57.400
-On shifted synthetic holdout data, simple rules beat both ML models. Precision is low: flags are leads.
-
-00:00:57.400 --> 00:01:02.520
-The limits are written on the page and in the README.
-
-00:01:02.520 --> 00:01:06.600
-The playground runs the same Python files in your browser. It is live, not a recording of answers.
-
-00:01:06.600 --> 00:01:12.000
-Loading Python (Pyodide) into the tab...
-
-00:01:12.000 --> 00:01:16.160
-An ordinary payment from a regular vendor, read back as a clerk.
-
-00:01:16.160 --> 00:01:21.320
-Accepted and not flagged. A clerk can search it, but sees no account reference.
-
-00:01:21.320 --> 00:01:25.720
-The clerk is refused the flagged list.
-
-00:01:25.720 --> 00:01:32.600
-A new account, 10x the amount, and the vendor name disguised with a Cyrillic letter and a hidden space.
-
-00:01:32.600 --> 00:01:39.040
-Still the same vendor, so it is flagged: bank change and unusual amount.
-
-00:01:39.040 --> 00:01:44.360
-Now a second, normal-sized payment to that new account.
-
-00:01:44.360 --> 00:01:52.040
-Flagged again (bank change only): a changed account stays flagged for 30 days.
-
-00:01:52.040 --> 00:01:57.080
-Attack the log: delete the newest entry.
-
-00:01:57.080 --> 00:02:03.120
-The chain alone looks intact. The saved newest hash is what catches the deletion.
-
-00:02:03.120 --> 00:02:10.600
-github.com/ompatelz/ledgergate | Synthetic data only
+00:00:49.833 --> 00:00:52.341
+github.com/ompatelz/ledgergate  |  Synthetic data only

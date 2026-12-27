@@ -5,7 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>LedgerGate: two-minute video</title>
+  <title>LedgerGate: short video</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="playground.css">
@@ -18,38 +18,24 @@
   </header>
 
   <main class="wrap">
-    <h1>LedgerGate in two minutes</h1>
-    <p>No sound. The explanations are written on the picture; they are also available as captions (useful full screen or with a screen reader) and as text below. The recording shows an earlier headline on the first page.</p>
+    <h1>LedgerGate in under a minute</h1>
+    <p>No sound. The explanations are written on the picture; they are also available as captions (useful full screen or with a screen reader) and as text below. The wait while Python downloads in the playground is cut.</p>
     <video controls preload="none" playsinline poster="poster.jpg" width="1280" height="720" aria-label="Screen recording of LedgerGate, no sound">
       <source src="demo.mp4" type="video/mp4">
       <track kind="captions" srclang="en" label="English" src="video.vtt">
-      <a href="demo.mp4">Download the video (MP4, 3.4 MB)</a>
+      <a href="demo.mp4">Download the video (MP4, 1.9 MB)</a>
     </video>
     <h2>What the video shows</h2>
     <ol>
-      <li>LedgerGate: a gate between an AI assistant and company accounts. All data is synthetic.</li>
-      <li>Sign in as a viewer. Dashed tools are outside this role.</li>
-      <li>Allowed: the viewer asks who owes money. A fixed, read-only query answers.</li>
-      <li>Denied: the same viewer asks for flagged payments. The server refuses and logs it.</li>
-      <li>Over MCP, using the official Python SDK client. No AI model is in this recording.</li>
-      <li>The auditor opens the case files: flagged payments with reasons, for a person to check.</li>
-      <li>Every call is in a hash chain: web and MCP, allowed and refused.</li>
-      <li>Verify the chain.</li>
-      <li>Now a script with file access drops the trigger and rewrites refused entry #2 as ok.</li>
-      <li>The next verification points at entry #2.</li>
-      <li>On shifted synthetic holdout data, simple rules beat both ML models. Precision is low: flags are leads.</li>
-      <li>The limits are written on the page and in the README.</li>
-      <li>The playground runs the same Python files in your browser. It is live, not a recording of answers.</li>
-      <li>Loading Python (Pyodide) into the tab...</li>
-      <li>An ordinary payment from a regular vendor, read back as a clerk.</li>
-      <li>Accepted and not flagged. A clerk can search it, but sees no account reference.</li>
-      <li>The clerk is refused the flagged list.</li>
-      <li>A new account, 10x the amount, and the vendor name disguised with a Cyrillic letter and a hidden space.</li>
-      <li>Still the same vendor, so it is flagged: bank change and unusual amount.</li>
-      <li>Now a second, normal-sized payment to that new account.</li>
-      <li>Flagged again (bank change only): a changed account stays flagged for 30 days.</li>
-      <li>Attack the log: delete the newest entry.</li>
-      <li>The chain alone looks intact. The saved newest hash is what catches the deletion.</li>
+      <li>LedgerGate: a gate between an AI assistant and company accounts. Synthetic data; recorded server answers.</li>
+      <li>A viewer may see who owes money.</li>
+      <li>The same viewer asks for flagged payments. The gate refuses.</li>
+      <li>An auditor gets them, with the rule that matched. Flags are examples to check, not proof.</li>
+      <li>Every call, allowed or refused, is in a hash-chained audit log.</li>
+      <li>The playground runs the same Python files live in the browser.</li>
+      <li>A new account and 10x the usual amount: accepted and flagged. A clerk is refused the flagged list.</li>
+      <li>Now rewrite a log entry, as someone with access to the file could.</li>
+      <li>Verifying the chain points at the changed entry.</li>
       <li>github.com/ompatelz/ledgergate - Synthetic data only</li>
     </ol>
   </main>
