@@ -14,102 +14,111 @@ Written by [`demo/ai_session.py`](../demo/ai_session.py).
 
 Model: `claude-opus-5-5`. Tools offered: `bank_change_history`, `search_payments`, `suspicious_payments`, `who_owes_us`.
 
-I'd check four payments first, in this order. Note that the newest payment in the ledger is from 29 June 2026, so "recent" here means about six months ago.
+I'd double-check about eight payments, and two of them can't wait. One catch first: the newest payment in the ledger is from 29 June 2026, about six months before today. So "recent" here means March–June, and there's either a sync gap or nothing has been recorded since June.
 
-## Payments to check
+## Payments to double-check
 
-**1. Indigo Print: $15,362.62 on 1 May (#2170, invoice INV-001694)**
-- **Why:** This is the only payment ever sent to account ACCT-875720. Indigo Print's other 77 payments, from January 2025 to June 2026, all went to ACCT-284777, and payments went back to that account afterwards.
-- **What to check:** A one-off payment to a new account is the usual sign of invoice-redirection fraud, and this is the largest of these cases. Before anything else, call Indigo Print on a phone number you already have on file (not one from an invoice or email) and ask whether ACCT-875720 is really theirs.
+**Check these first**
 
-**2. Garnet Print: $567.59 on 15 May (#2243, invoice INV-000483)**
-- **Why:** Same pattern. This payment went to ACCT-786782 once; the other 40 payments went to ACCT-504531.
+1. **Indigo Print, #2170: $15,362.62 on 1 May.** Indigo Print has been paid 77 times from one bank account between Jan 2025 and June 2026. This is the only payment that went to a different account (…875720), and later payments went back to the usual one. A one-off switch like that is the typical sign that someone sent a fake "we've changed banks" request and the payment was redirected. Confirm with Indigo Print, using a phone number you already have on file, that they actually received this money.
+2. **Ember Freight, #2000, #2017, #2054: $1,945.63 each (23 Mar, 27 Mar, 3 Apr).** Ember Freight used one account for over a year, until Feb 2026. In early March it received one payment at a second account, then moved to a third account (…959077) a week later, which has had 16 payments since. That's two bank changes in a short time, and these three payments are the same amount on consecutive invoices (INV-001251, 001252, 001253). Check that Ember actually requested the change and that all three invoices are real.
 
-**3. Birch Supply: $506.69 on 10 April (#2088, invoice INV-001736)**
-- **Why:** Same pattern again. It went to ACCT-917857 once; the other 18 payments went to ACCT-343224.
+**Probably duplicates**
 
-**4. Slate Labs: $446.05, paid twice for invoice INV-000408 (#2359 on 5 June and #2421 on 21 June)**
-- **Why:** Same invoice, same amount, same account. This looks like a straight duplicate payment.
-- **What to check:** Ask Slate Labs for a refund or a credit against a future bill.
+3. **Slate Labs, #2421: $446.05 on 21 June.** Invoice INV-000408 was already paid for the same amount on 5 June (#2359). This looks like a real double payment, so ask for a refund or a credit.
+4. **Nimbus Works, #2297: $1,159.74 on 26 May.** Four days earlier, #2286 paid the same amount on the next invoice number down (INV-000619 vs 000620). The invoice numbers differ, so it may be fine. Check that both invoices are real and not one bill entered twice.
 
-**Also worth a quick look**
-- **Harbor Logistics: $12,489.90 on 8 May (#2211, invoice INV-000788).** Their payments this year are usually about $1,000–$1,800, so this one is roughly 8 times normal. It went to their usual account, so it's less likely to be fraud. It could be a typo (about 10× a normal $1,249) or a real one-off charge. Compare it with the invoice.
-- **Indigo Print: $39,864.95 on 3 April (#2048).** This was flagged for its size. It went to their usual account, but check it against the invoice anyway.
+**Worth a look**
 
-The other flags look harmless:
-- **Unusual time:** small evening payments to regular vendors.
-- **"Bank change" with very low scores (Ember Freight, Cobalt Freight):** Ember Freight's three $1,945.63 payments go to one account and have invoice numbers in sequence, which looks like a normal recurring bill.
+5. **Indigo Print, #2048: $39,864.95 on 3 April.** This went to their usual account but is flagged as an unusually large amount. Check it against the invoice and the PO.
+6. **Harbor Logistics, #2211: $12,489.90 on 8 May.** Flagged as an unusually large amount.
+7. **Cobalt Freight, #1984: $10,436.33 on 20 March.** Cobalt Freight switched accounts in Feb 2026, and five payments have gone to the new account. Confirm the switch was verified.
+8. **Bank changes for Garnet Print (#2243), Birch Supply (#2088) and Birch Works (#2049).** These are small amounts, but each vendor's bank details changed. I didn't look up their account history.
+
+**Low priority:** a few payments were flagged only because they were made late in the evening (Cobalt Print 23:50 and 22:23, Juniper Logistics, Fjord Supply, Slate Foods, Raven Labs). Tundra Foods' two small payments were flagged as unusual amounts. These are worth a glance but are weak warning signs on their own. The flags only show where to look, so none of this proves anything is wrong.
 
 ## Who owes us the most
 
-| Customer | Open invoices | Outstanding | Oldest due date |
+| Customer | Outstanding | Open invoices | Oldest due |
 |---|---|---|---|
-| **Onyx Print** | 5 | **$23,600.22** | 25 May 2025 |
-| Amber Labs | 3 | $14,623.88 | 24 Jun 2025 |
-| Fjord Works | 4 | $14,486.95 | 20 Feb 2025 |
-| Indigo Logistics | 5 | $13,320.33 | 19 Apr 2025 |
-| Harbor Studio | 3 | $11,832.04 | 29 Aug 2025 |
+| **Onyx Print** | **$23,600.22** | 5 | 25 May 2025 |
+| Amber Labs | $14,623.88 | 3 | 24 Jun 2025 |
+| Fjord Works | $14,486.95 | 4 | 20 Feb 2025 |
+| Indigo Logistics | $13,320.33 | 5 | 19 Apr 2025 |
+| Harbor Studio | $11,832.04 | 3 | 29 Aug 2025 |
 
-Onyx Print owes the most. Fjord Works and Pine Freight ($9,811.88, oldest due 16 February 2025) have the oldest debts, overdue by about 22 months. Most of these unpaid invoices are more than a year old, so collections should probably start soon.
+Onyx Print owes the most. Fjord Works (oldest due Feb 2025) and Pine Freight ($9,811.88, oldest due Feb 2025) have been unpaid the longest, almost two years, so they may need firmer collection.
 
-**Checked against the planted anomalies** (known because the data is generated). Planted: #2170 (bank change), #2243 (bank change), #2088 (bank change), #2421 (duplicate). Not planted: #2359, #2211, #2048.
+**Checked against the planted anomalies** (known because the data is generated). Planted: #2170 (bank change), #2421 (duplicate), #2243 (bank change), #2088 (bank change). Not planted: #2000, #2017, #2054, #2359, #2297, #2286, #2048, #2211, #1984, #2049.
 
 **What the gate logged:**
 
 | # | tool | arguments | outcome |
 |--:|---|---|---|
-| 1 | `suspicious_payments` | `{"min_score": 0.0, "limit": 20}` | ok |
+| 1 | `suspicious_payments` | `{"limit": 20}` | ok |
 | 2 | `who_owes_us` | `{"limit": 10}` | ok |
 | 3 | `bank_change_history` | `{"vendor": "Indigo Print"}` | ok |
-| 4 | `bank_change_history` | `{"vendor": "Garnet Print"}` | ok |
-| 5 | `bank_change_history` | `{"vendor": "Birch Supply"}` | ok |
+| 4 | `bank_change_history` | `{"vendor": "Ember Freight"}` | ok |
+| 5 | `bank_change_history` | `{"vendor": "Cobalt Freight"}` | ok |
 | 6 | `search_payments` | `{"counterparty": "Slate Labs", "date_from": "2026-06-01", "limit": 20}` | ok |
-| 7 | `search_payments` | `{"counterparty": "Harbor Logistics", "date_from": "2026-01-01", "limit": 20}` | ok |
+| 7 | `search_payments` | `{"counterparty": "Nimbus Works", "date_from": "2026-04-15", "date_to": "2026-06-30", "limit": 20}` | ok |
 
 ## Signed in as clerk
 
 Model: `claude-opus-5-5`. Tools offered: `search_payments`, `who_owes_us`.
 
-The ledger has no payments in the last 30 days. The newest one is from **June 29, 2026**, almost six months ago. Either nothing has been paid since then, or the ledger has stopped syncing. That's worth checking before anything else. The review below covers the 50 most recent payments (June 18–29).
+**Note first:** The ledger has no payments after **29 June 2026**, so nothing has been recorded in the six months up to today (27 Dec). Either payments stopped being recorded or the sync is broken. That's worth checking before anything else. Everything below covers the latest 50 records, 18–29 June 2026.
 
 ## Payments to double-check
 
-**1. Possible duplicate payments**
-| Payee | Payments | Amount | Invoices |
+**1. Possible duplicate payments: same supplier, same amount, back-to-back invoice numbers**
+| Supplier | Payments | Amount | Invoices |
 |---|---|---|---|
-| Raven Works | #2429 (Jun 22), #2447 (Jun 26) | $4,513.23 each | INV-000867, INV-000868 |
-| Juniper Freight | #2419 (Jun 19), #2442 (Jun 26) | $1,375.54 each | INV-001908, INV-001909 |
+| Raven Works | #2429 (22 Jun), #2447 (26 Jun) | $4,513.23 each | INV-000867, INV-000868 |
+| Juniper Freight | #2419 (19 Jun), #2442 (26 Jun) | $1,375.54 each | INV-001908, INV-001909 |
 
-In each pair, both payments are for the same amount to the cent, go to the same payee, and use back-to-back invoice numbers. That could be normal recurring billing, but it's also a common sign of a vendor billing twice for the same thing. Check that the two invoices cover different goods or time periods.
+These are the most likely problems. Getting two invoices in a row for the exact same cent amount often means one bill was entered twice. It can also be a normal recurring charge, so check whether these suppliers bill a fixed amount each week.
 
-**2. Very large payments to one payee**
-- Indigo Print: **$16,723.64** (#2412, Jun 19) and **$14,787.49** (#2451, Jun 29), on back-to-back invoices INV-001701 and INV-001702. Together that's about $31.5K in 10 days, far more than any other payee. Check that both were approved and the goods were received.
+**2. The largest payments out: Indigo Print**
+- #2412: $16,723.64 (19 Jun, INV-001701)
+- #2451: $14,787.49 (29 Jun, INV-001702)
 
-**3. Paid at an unusual time**
-- Cobalt Print **$5,896.00** (#2454), paid at **11:50 PM** on Jun 29. Almost all other payments went out during business hours. It's also a round amount and the second payment to Cobalt in a week (after $5,273.54 on Jun 23). Check who released it.
-- Smaller item: Juniper Logistics $1,142.78 paid at 9:14 PM on Jun 27.
+That's about $31.5k to one supplier in 10 days, far more than any other payment. Make sure both invoices were approved and the work was delivered.
 
-**4. Minor**
-- Slate Labs was paid for INV-000408 and INV-000410 but not INV-000409. That's probably fine, but you could confirm 409 wasn't lost or paid some other way.
+**3. Payments made at unusual hours**
+- #2454 Cobalt Print: $5,896.00 at **23:50** (29 Jun). The amount is also oddly round, and Cobalt Print was paid $5,273.54 six days earlier (#2431).
+- #2449 Juniper Logistics: $1,142.78 at 21:14.
+
+Late-night payments aren't proof of anything, but confirm who sent them.
+
+**4. Pine Freight's incoming payments**
+Pine Freight paid us $605.00 (#2448) and $442.86 (#2433), but still owes $9,811.88, some of it due since Feb 2025. Check that these payments were matched to the right invoices.
 
 ## Who owes us the most
 
-| # | Customer | Outstanding | Open invoices | Oldest due date |
+| # | Customer | Owed | Open invoices | Oldest due |
 |---|---|---|---|---|
-| 1 | **Onyx Print** | **$23,600.22** | 5 | May 25, 2025 |
-| 2 | Amber Labs | $14,623.88 | 3 | Jun 24, 2025 |
-| 3 | Fjord Works | $14,486.95 | 4 | **Feb 20, 2025** |
-| 4 | Indigo Logistics | $13,320.33 | 5 | Apr 19, 2025 |
-| 5 | Harbor Studio | $11,832.04 | 3 | Aug 29, 2025 |
+| 1 | **Onyx Print** | **$23,600.22** | 5 | 25 May 2025 |
+| 2 | Amber Labs | $14,623.88 | 3 | 24 Jun 2025 |
+| 3 | Fjord Works | $14,486.95 | 4 | **20 Feb 2025** |
+| 4 | Indigo Logistics | $13,320.33 | 5 | 19 Apr 2025 |
+| 5 | Harbor Studio | $11,832.04 | 3 | 29 Aug 2025 |
+| 6 | Pine Freight | $9,811.88 | 4 | **16 Feb 2025** |
+| 7 | Fjord Foods | $8,886.28 | 1 | 7 Oct 2025 |
+| 8 | Quartz Works | $8,588.20 | 3 | 15 Jul 2025 |
+| 9 | Harbor Print | $6,867.12 | 1 | 24 Jun 2026 |
+| 10 | Slate Works | $6,832.32 | 4 | 17 Apr 2026 |
 
-**Onyx Print owes the most.** The bigger problem is how old these debts are: most of the top 10 have invoices more than a year overdue. **Pine Freight** ($9,811.88, oldest due Feb 16, 2025) and Fjord Works have the oldest. Pine Freight did send us two small payments in June ($605 and $442.86), so they're responding and are a good place to start collecting.
+Onyx Print owes the most, at $23.6k. But Pine Freight and Fjord Works have the oldest unpaid bills, about 22 months overdue, and they're the least likely to get paid. The top 10 owe about $119k in total, and most of it is over a year overdue.
 
-**Checked against the planted anomalies** (known because the data is generated). Planted: #2454 (unusual time). Not planted: #2429, #2447, #2419, #2442, #2412, #2451.
+I can look at payments from before 18 June, or pull up a supplier's full payment history to check the possible duplicates.
+
+**Checked against the planted anomalies** (known because the data is generated). Planted: #2454 (unusual time). Not planted: #2429, #2447, #2419, #2442, #2412, #2451, #2431, #2449, #2448, #2433.
 
 **What the gate logged:**
 
 | # | tool | arguments | outcome |
 |--:|---|---|---|
-| 1 | `search_payments` | `{"date_from": "2026-11-24", "date_to": "2026-12-24", "limit": 50}` | ok |
+| 1 | `search_payments` | `{"date_from": "2026-11-27", "date_to": "2026-12-27", "limit": 50}` | ok |
 | 2 | `who_owes_us` | `{"limit": 10}` | ok |
-| 3 | `search_payments` | `{"limit": 50}` | ok |
+| 3 | `search_payments` | `{"date_from": "2026-01-01", "limit": 50}` | ok |
