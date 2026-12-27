@@ -1,14 +1,13 @@
 [project]
 name = "ledgergate"
 version = "0.1.0"
-description = "Role-gated, audited MCP and web access to synthetic company accounts, with payment anomaly detection"
+description = "Role-gated, audited MCP and web access to synthetic company accounts, with example payment flags"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
     "mcp>=2.0",
-    "scikit-learn>=1.5",
     "uvicorn>=0.30",
 ]
 
@@ -17,7 +16,8 @@ ledgergate = "ledgergate.cli:main"
 ledgergate-mcp = "ledgergate.mcp_server:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6"]
+# scikit-learn is only for experiments/compare_models.py; the app does not use it.
+dev = ["pytest>=8", "ruff>=0.6", "scikit-learn>=1.5"]
 
 [build-system]
 requires = ["hatchling"]

@@ -123,7 +123,6 @@ function caseFile(r) {
     ["Paid", r.paid_at.replace("T", " ").slice(0, 16)],
     ["Invoice", r.invoice_ref],
     ["Account", r.account_ref],
-    ["Model score", r.score === null ? "rules only" : r.score.toFixed(2)],
   ]) {
     const pair = el("div");
     pair.append(el("dt", "", term), el("dd", "", value));
@@ -151,7 +150,7 @@ async function loadCases(args) {
   try {
     flags = (await tool("suspicious_payments", args)).records;
     $("flagged-hint").textContent =
-      `${flags.length} newest flagged payments, for a person to check. Model score means "resembles the training anomalies" and can be low for a payment the rules flag.`;
+      `${flags.length} newest flagged payments, for a person to check. A flag means a simple rule matched, not that anything is wrong.`;
     drawCases(false);
   } catch (error) {
     $("flagged-hint").textContent = error.message;

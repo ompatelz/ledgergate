@@ -112,22 +112,20 @@
     <section class="band paper">
       <div class="wrap split">
         <div class="intro">
-          <h2>The simple rules beat the machine learning.</h2>
-          <p>Five holdout seeds with anomaly variations the models had not seen: 11,514 outgoing payments, 265 planted anomalies. Synthetic results do not predict real-world performance.</p>
-          <p>Flags come from <em>rules or random forest</em>. On these seeds the forest adds nothing to the rules.</p>
+          <h2>The flags are examples, not a proven detector.</h2>
+          <p>LedgerGate's point is the gate and the audit log. Four simple rules mark payments so there is something sensitive to protect.</p>
+          <p>The same author wrote the synthetic data, the rules and the test cases, so the figures show the rules match that generator. They say nothing about real accounts.</p>
         </div>
         <div>
-          <div class="scroll" tabindex="0" role="region" aria-label="Detector comparison">
+          <div class="scroll" tabindex="0" role="region" aria-label="Rule results on synthetic data">
             <table class="metrics">
-              <thead><tr><th scope="col">Detector</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">F1</th></tr></thead>
+              <thead><tr><th scope="col">On synthetic data</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">F1</th></tr></thead>
               <tbody>
-                <tr class="best" data-detector="rules"><th scope="row">Rules only</th><td>0.350</td><td>0.929</td><td>0.507</td></tr>
-                <tr data-detector="isolation_forest"><th scope="row">Isolation forest</th><td>0.301</td><td>0.292</td><td>0.293</td></tr>
-                <tr data-detector="random_forest"><th scope="row">Random forest</th><td>0.674</td><td>0.121</td><td>0.204</td></tr>
-                <tr data-detector="rules_or_random_forest"><th scope="row">Rules or random forest (deployed)</th><td>0.350</td><td>0.929</td><td>0.507</td></tr>
+                <tr data-detector="rules"><th scope="row">Rules</th><td>0.350</td><td>0.929</td><td>0.507</td></tr>
               </tbody>
             </table>
           </div>
+          <p class="hint">11,514 outgoing payments, 265 planted anomalies. About two of every three flags are not planted anomalies.</p>
           <h3>Limits</h3>
           <ul>
             <li>Synthetic data, one currency, four anomaly types, no accounting system integration.</li>

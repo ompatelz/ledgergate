@@ -366,7 +366,6 @@ source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
     { name = "mcp" },
-    { name = "scikit-learn" },
     { name = "uvicorn" },
 ]
 
@@ -374,13 +373,13 @@ dependencies = [
 dev = [
     { name = "pytest" },
     { name = "ruff" },
+    { name = "scikit-learn" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "mcp", specifier = ">=2.0" },
-    { name = "scikit-learn", specifier = ">=1.5" },
     { name = "uvicorn", specifier = ">=0.30" },
 ]
 
@@ -388,6 +387,7 @@ requires-dist = [
 dev = [
     { name = "pytest", specifier = ">=8" },
     { name = "ruff", specifier = ">=0.6" },
+    { name = "scikit-learn", specifier = ">=1.5" },
 ]
 
 [[package]]

@@ -35,7 +35,7 @@ def test_features_only_look_backwards():
     half = ledger.payments[: len(ledger.payments) // 2]
     full = dict(zip(*features(ledger.payments), strict=True))
     for i, row in zip(*features(half), strict=True):
-        assert (full[i] == row).all()
+        assert full[i] == row
 
 
 def test_generator_is_seeded_and_variants_differ():

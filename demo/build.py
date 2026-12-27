@@ -32,7 +32,7 @@ ROLES = f"""<div id="roles" class="row" role="group" aria-label="Try the demo as
   <button type="button" class="ghost" data-role="viewer">As a viewer (sees least)</button>
 </div>
 <p><a class="own" href="playground.html">Make up your own payment (live, in your browser)</a></p>
-<p><a class="own" href="video.html">Watch the 2-minute video (no sound, captioned)</a></p>
+<p><a class="own" href="video.html">Watch the short video (no sound, captioned)</a></p>
 <p><a class="own" href="{REPO}/blob/main/docs/ai-session.md">Read what a real AI model answered
   through it, as auditor and as clerk</a></p>
 <p class="hint">A build ran the real server on synthetic data and saved what it answered to each

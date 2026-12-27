@@ -50,7 +50,7 @@ async function start() {
   status("warn", "Downloading Python. This can take a while on a slow connection.");
   if (!window.loadPyodide) await loadScript();
   python = await window.loadPyodide({ indexURL: CDN });
-  await python.loadPackage(["numpy", "pydantic", "sqlite3"]);
+  await python.loadPackage(["pydantic", "sqlite3"]);
   status("warn", "Loading LedgerGate and its synthetic ledger.");
   python.FS.mkdirTree("/app/ledgergate");
   python.FS.mkdirTree("/data");

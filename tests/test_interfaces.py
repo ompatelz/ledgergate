@@ -4,6 +4,7 @@ import json
 import os
 import re
 import sqlite3
+import subprocess
 import sys
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from mcp.client.stdio import stdio_client
 
 from ledgergate import service, store
 from ledgergate import web as webapp
+from ledgergate.generate import KINDS
 from ledgergate.mcp_server import build
 from ledgergate.web import app
 
@@ -89,16 +91,40 @@ def test_static_assets_are_served_locally_with_csp(web):
     assert web.get("/fonts/../web.py").status_code == 404
 
 
-def test_page_detector_figures_match_the_measured_metrics(web):
+def test_page_rule_figures_match_the_measured_metrics(web):
     metrics = json.loads((Path(__file__).parents[1] / "docs/metrics.json").read_text("utf-8"))
     page = web.get("/").text
-    for name, m in metrics["detectors"].items():
-        cells = "".join(f"<td>{m[k]:.3f}</td>" for k in ("precision", "recall", "f1"))
-        assert f'data-detector="{name}">' in page
-        row = page.split(f'data-detector="{name}">')[1].split("</tr>")[0]
-        assert cells in row
+    m = metrics["detectors"]["rules"]
+    row = page.split('data-detector="rules">')[1].split("</tr>")[0]
+    assert "".join(f"<td>{m[k]:.3f}</td>" for k in ("precision", "recall", "f1")) in row
     assert f"{metrics['holdout_outgoing_payments']:,}" in page
     assert str(metrics["holdout_anomalies"]) in page
+
+
+def test_flags_are_rules_only_with_no_score_anywhere(web):
+    records = web.post("/api/tools/suspicious_payments", json={}, headers=bearer("auditor")).json()
+    assert records["records"]
+    for record in records["records"]:
+        assert "score" not in record and set(record["reasons"]) <= set(KINDS)
+    old = web.post(
+        "/api/tools/suspicious_payments", json={"min_score": 0.5}, headers=bearer("auditor")
+    )
+    assert old.status_code == 422
+
+    async def schema():
+        async with Client(build("auditor")) as client:
+            tools = (await client.list_tools()).tools
+            return next(t for t in tools if t.name == "suspicious_payments").input_schema
+
+    assert set(asyncio.run(schema())["properties"]) == {"limit"}
+
+
+def test_the_served_package_does_not_import_the_experiment_libraries():
+    code = (
+        "import sys, ledgergate.cli, ledgergate.web, ledgergate.mcp_server, ledgergate.load;"
+        "ledgergate.cli.setup(); assert not {'sklearn', 'numpy'} & set(sys.modules)"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603 - fixed code
 
 
 def test_mcp_exposes_only_the_roles_tools():
@@ -163,7 +189,7 @@ def test_static_demo_is_recorded_from_the_real_gate(tmp_path, monkeypatch, ledge
     monkeypatch.setattr(
         demo.cli,
         "setup",
-        lambda: store.write_ledger(store.data_dir() / "ledger.db", ledger, [(1, 0.5, "duplicate")]),
+        lambda: store.write_ledger(store.data_dir() / "ledger.db", ledger, [(1, "duplicate")]),
     )
     demo.build(tmp_path / "site")
     answers = json.loads((tmp_path / "site/demo.json").read_text("utf-8"))

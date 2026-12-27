@@ -57,10 +57,6 @@ class Search(Page):
     date_to: date | None = None
 
 
-class Suspicious(Page):
-    min_score: float = Field(0.0, ge=0, le=1)
-
-
 class Vendor(_Args):
     vendor: str = Field(min_length=1, max_length=80)
 
@@ -123,17 +119,15 @@ def search_payments(db, role: str, a: Search):
     return [_payment(r, role) for r in rows], [f"payment:{r['id']}" for r in rows]
 
 
-def suspicious_payments(db, role: str, a: Suspicious):
+def suspicious_payments(db, role: str, a: Page):
     rows = db.execute(
-        """SELECT p.*, c.name, f.score, f.reasons FROM flag f
+        """SELECT p.*, c.name, f.reasons FROM flag f
            JOIN payment p ON p.id = f.payment_id
            JOIN counterparty c ON c.id = p.counterparty_id
-           WHERE coalesce(f.score, 0) >= ? ORDER BY p.paid_at DESC, p.id DESC LIMIT ?""",
-        (a.min_score, a.limit),
+           ORDER BY p.paid_at DESC, p.id DESC LIMIT ?""",
+        (a.limit,),
     ).fetchall()
-    records = [
-        {**_payment(r, role), "score": r["score"], "reasons": r["reasons"].split(",")} for r in rows
-    ]
+    records = [{**_payment(r, role), "reasons": r["reasons"].split(",")} for r in rows]
     return records, [f"payment:{r['id']}" for r in rows]
 
 
@@ -167,7 +161,7 @@ def read_audit_log(db, role: str, a: Page):
 TOOLS = {
     "who_owes_us": (Page, who_owes_us),
     "search_payments": (Search, search_payments),
-    "suspicious_payments": (Suspicious, suspicious_payments),
+    "suspicious_payments": (Page, suspicious_payments),
     "bank_change_history": (Vendor, bank_change_history),
     "read_audit_log": (Page, read_audit_log),
 }

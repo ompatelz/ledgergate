@@ -43,9 +43,9 @@ def build(role: str) -> MCPServer:
             limit=limit,
         )
 
-    def suspicious_payments(min_score: float = 0.0, limit: int = 20) -> dict[str, Any]:
-        """Payments flagged by the anomaly detector, newest first, with reasons."""
-        return run("suspicious_payments", min_score=min_score, limit=limit)
+    def suspicious_payments(limit: int = 20) -> dict[str, Any]:
+        """Payments matching a simple rule, newest first, with reasons. Leads, not proof."""
+        return run("suspicious_payments", limit=limit)
 
     def bank_change_history(vendor: str) -> dict[str, Any]:
         """Every bank account reference a vendor has been paid to (exact vendor name)."""

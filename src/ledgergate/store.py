@@ -17,7 +17,7 @@ CREATE TABLE invoice(id INTEGER PRIMARY KEY, counterparty_id INTEGER NOT NULL, n
 CREATE TABLE payment(id INTEGER PRIMARY KEY, counterparty_id INTEGER NOT NULL,
   direction TEXT NOT NULL, paid_at TEXT NOT NULL, amount_cents INTEGER NOT NULL,
   invoice_ref TEXT NOT NULL, account_ref TEXT NOT NULL, memo TEXT NOT NULL);
-CREATE TABLE flag(payment_id INTEGER PRIMARY KEY, score REAL, reasons TEXT NOT NULL);
+CREATE TABLE flag(payment_id INTEGER PRIMARY KEY, reasons TEXT NOT NULL);
 """
 
 AUDIT_SCHEMA = """
@@ -38,7 +38,7 @@ def data_dir() -> Path:
 
 
 def write_ledger(
-    path: Path, ledger: Ledger, flags: list[tuple[int, float | None, str]], loaded: bool = False
+    path: Path, ledger: Ledger, flags: list[tuple[int, str]], loaded: bool = False
 ) -> None:
     """Build beside the target and swap in, so a failed write keeps the old ledger."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -58,7 +58,7 @@ def write_ledger(
             ":invoice_ref,:account_ref,:memo)",
             ledger.payments,
         )
-        db.executemany("INSERT INTO flag VALUES(?,?,?)", flags)
+        db.executemany("INSERT INTO flag(payment_id, reasons) VALUES(?,?)", flags)
     os.replace(tmp, path)
 
 

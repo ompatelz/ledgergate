@@ -13,7 +13,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from . import service, store
-from .detect import features, rule_reasons
+from .detect import flag_payments
 from .generate import Ledger
 
 PAYMENT_COLUMNS = ("counterparty", "direction", "paid_at", "amount", "invoice_ref", "account_ref")
@@ -187,13 +187,7 @@ def load_csv(payments_csv: Path, invoices_csv: Path | None = None) -> str:
         i["id"] = number
         i["counterparty_id"] = party(i.pop("name"), "customer")
 
-    # Rules only: the forest is trained on synthetic data and did not beat them, so no score.
-    ids, rows = features(payments)
-    flags = [
-        (i, None, ",".join(hit))
-        for i, row in zip(ids, rows, strict=True)
-        if (hit := rule_reasons(row))
-    ]
+    flags = flag_payments(payments)
     summary = {
         "payments": len(payments),
         "invoices": len(invoices),

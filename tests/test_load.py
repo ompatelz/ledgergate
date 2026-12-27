@@ -36,11 +36,8 @@ def test_loaded_csv_replaces_the_demo_ledger_and_stays_read_only(data):
     owed = service.call("viewer", "who_owes_us", {}, "test")["records"]
     assert [(r["customer"], r["amount_outstanding"]) for r in owed] == [("Globex", 75.25)]
     flagged = service.call("auditor", "suspicious_payments", {}, "test")["records"]
-    # Date-only payments are not "unusual time", and no synthetic-trained score is attached.
-    assert [(r["invoice_ref"], r["reasons"], r["score"]) for r in flagged] == [
-        ("A-4", ["bank_change"], None)
-    ]
-    assert service.call("auditor", "suspicious_payments", {"min_score": 0.5}, "t")["count"] == 0
+    # Date-only payments are not "unusual time".
+    assert [(r["invoice_ref"], r["reasons"]) for r in flagged] == [("A-4", ["bank_change"])]
     db = store.open_ledger()
     with pytest.raises(sqlite3.OperationalError):
         db.execute("DELETE FROM payment")

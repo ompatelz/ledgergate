@@ -18,7 +18,7 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run pytest -q
       - run: uv run ledgergate setup
-      - run: uv run ledgergate evaluate --out /tmp/metrics.json
+      - run: uv run python experiments/compare_models.py /tmp/metrics.json
 
   docker:
     runs-on: ubuntu-latest
