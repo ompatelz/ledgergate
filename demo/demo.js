@@ -23,7 +23,13 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("token").value = button.dataset.role;
       document.getElementById("login").requestSubmit();
       // Stacked layout: the gate and its answer start below the buttons, so bring them into view.
-      if (matchMedia("(max-width: 62rem)").matches) document.querySelector(".stage").scrollIntoView();
+      if (matchMedia("(max-width: 62rem)").matches) {
+        // Keyboard focus follows the view, otherwise the next Tab jumps back up.
+        const verdict = document.getElementById("verdict");
+        verdict.tabIndex = -1;
+        verdict.focus({ preventScroll: true });
+        document.querySelector(".stage").scrollIntoView();
+      }
     });
   }
 });

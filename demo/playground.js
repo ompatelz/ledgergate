@@ -78,6 +78,8 @@ def call(name, args):
   $("app").hidden = false;
   $("load").hidden = true;
   status("allow", "Running in your browser. Fill in a payment or pick an example, then submit.");
+  // The start button is gone: without this, keyboard focus falls back to the top of the page.
+  $("start-here").focus();
 }
 
 function example(kind) {
@@ -160,8 +162,7 @@ async function busy(work) {
   status("warn", "Working.");
   await new Promise((done) => setTimeout(done, 30));
   try {
-    work();
-    status("allow", "Running in your browser.");
+    status("allow", work() || "Running in your browser.");
   } catch (error) {
     status("deny", `Something failed: ${String(error.message).trim().split("\n").pop()}`);
   }
@@ -190,6 +191,10 @@ form.addEventListener("submit", (event) => {
     drawAudit(result.entries);
     $("seal").textContent = savedHead ? `Saved the newest entry's number and hash (${savedHead.slice(0, 16)}...) for checking later.` : "";
     $("outcome").scrollIntoView({ block: "nearest" });
+    // Announced by screen readers; the details are in the section below the form.
+    if (!result.accepted) return `Payment refused: ${result.why}.`;
+    const flags = result.reasons.map((r) => r.replaceAll("_", " ")).join(", ");
+    return `Payment accepted. ${flags ? `Flagged: ${flags}.` : "Not flagged."} Details are below the form.`;
   });
 });
 

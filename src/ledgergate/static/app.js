@@ -106,6 +106,11 @@ async function run(name, args) {
   } catch (error) {
     $("result").textContent = error.message;
   }
+  // Stacked layout: the answer is below the fold, so take the reader (and keyboard focus) to it.
+  if (matchMedia("(max-width: 62rem)").matches) {
+    $("result").focus({ preventScroll: true });
+    $("result-section").scrollIntoView();
+  }
 }
 
 function caseFile(r) {

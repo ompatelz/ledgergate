@@ -1,5 +1,7 @@
 main { padding-block: 2rem 4rem; max-width: 58rem; }
 main a, .back { color: var(--brass); }
+.back { display: inline-flex; align-items: center; min-height: 2.75rem; }
+video { display: block; width: 100%; height: auto; margin-bottom: 1.5rem; }
 h2 { margin-top: 2.5rem; }
 .note { border-left: 4px solid var(--brass); padding: .5rem 1rem; background: var(--steel); }
 .verdict { margin: 1rem 0; }

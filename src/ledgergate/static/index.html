@@ -20,8 +20,8 @@
   <main id="main">
     <div class="vault wrap">
       <div class="pitch">
-        <h1>Let an AI ask about the books without handing it the database.</h1>
-        <p class="lede">Every read passes one gate: a role check, a fixed query and an audit entry. There is no free-form SQL.</p>
+        <h1>Let AI answer money questions without opening all your books.</h1>
+        <p class="lede">For businesses using an AI assistant: ask who owes you or which payments to double-check. You choose what each role may see, and requests are logged.</p>
         <form id="login">
           <label for="token">Access token</label>
           <div class="row">
@@ -80,7 +80,7 @@
       <div class="wrap">
         <h2 id="result-title">Result</h2>
         <p class="hint">Text from ledger records is untrusted and shown as plain text.</p>
-        <div class="scroll" id="result" tabindex="0"></div>
+        <div class="scroll" id="result" tabindex="0" role="region" aria-label="Result table"></div>
       </div>
     </section>
 
@@ -117,7 +117,7 @@
           <p>Flags come from <em>rules or random forest</em>. On these seeds the forest adds nothing to the rules.</p>
         </div>
         <div>
-          <div class="scroll" tabindex="0">
+          <div class="scroll" tabindex="0" role="region" aria-label="Detector comparison">
             <table class="metrics">
               <thead><tr><th scope="col">Detector</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">F1</th></tr></thead>
               <tbody>
